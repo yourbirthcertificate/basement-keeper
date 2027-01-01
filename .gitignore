@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+.superpowers/
+.claude/
+# other people's mod art and descriptions
+mockup/thumbs/
+mockup/mods.js

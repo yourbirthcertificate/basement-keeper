@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basement Keeper mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Londrina+Solid:wght@400;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="rough" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+  <filter id="scrawl" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+</svg>
+<div class="app">
+  <nav class="floor" aria-label="Pages">
+    <div class="brand">Basement Keeper</div>
+    <div id="rooms"></div>
+    <div class="launch">
+      <button class="play" data-act="play"><span id="playlabel">Play</span></button>
+      <label class="modepick">Launch with
+        <select id="mode"><option value="rgon">REPENTOGON 2.0.0</option><option value="vanilla">Vanilla (no REPENTOGON)</option></select>
+      </label>
+    </div>
+  </nav>
+  <main class="sheet" id="sheet" tabindex="-1"><div id="page"></div></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script src="mods.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
