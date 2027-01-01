@@ -11,7 +11,7 @@ Basement Keeper is a mod manager for The Binding of Isaac: Repentance+ on Window
 
 ![The Mods page](docs/screenshots/mods.png)
 
-*The screenshots show made-up mods.*
+*The mods in these screenshots are made up.*
 
 ## Download
 
@@ -32,6 +32,10 @@ The Diagnose page reads Isaac's log and names the mods with errors. If the log i
 ![The Diagnose page](docs/screenshots/diagnose.png)
 
 You can search the Steam Workshop and subscribe inside the app. It can also check whether your mods have the other mods they need.
+
+![The Workshop page, with mods that should not exist](docs/screenshots/workshop.png)
+
+*None of these are real. Please don't make the 2-ply one.*
 
 If you use REPENTOGON, Play starts Isaac through its official launcher, which stays in the background. The launcher's options are in the app too. The launcher is made by the [REPENTOGON team](https://github.com/TeamREPENTOGON/Launcher). It isn't part of this download, but the app can fetch it for you.
 
@@ -64,4 +68,4 @@ To publish a version, describe it in `CHANGELOG.md` and push a tag such as `v0.3
 
 The code is under the [MIT licence](LICENSE). The load order rules come from [IsaacMM](https://github.com/PetricaT/IsaacMM). Other libraries and fonts are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
-This is a fan project. It isn't made or approved by Nicalis, Edmund McMillen, Valve or the REPENTOGON team. All art in the app was drawn for it, and nothing was taken from the game.
+This is a fan project. It isn't made or approved by Nicalis, Edmund McMillen, Valve or the REPENTOGON team. All art in the app was drawn for it, and nothing was taken from the game. The joke mods in the Workshop picture are edited from my own Isaac screenshots, and the MIT licence doesn't cover those ([details](docs/demo-mods/README.txt)).

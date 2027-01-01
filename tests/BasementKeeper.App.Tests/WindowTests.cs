@@ -411,11 +411,12 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Progress_shows_by_the_Play_button_and_Play_waits()
+    public async Task Progress_shows_by_the_Play_button_and_Play_waits()
     {
         app.AddLauncher();
         var (window, vm) = Show();
         Click(window, Named(window, "PlayButton"));
+        await vm.PlayCommand.ExecutionTask!;   // it closes Steam's helper on another thread first
         app.Launcher.Running = true; app.LauncherSays("[MODUPDATER] Found 2 subscribed items."); vm.CheckGame(); Dispatcher.UIThread.RunJobs();
         Assert.Contains(All<TextBlock>(window), t => t.Text == "Updating mods");
         Assert.False(Named(window, "PlayButton").IsEffectivelyEnabled);

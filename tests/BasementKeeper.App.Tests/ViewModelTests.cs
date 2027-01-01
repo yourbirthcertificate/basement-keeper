@@ -21,6 +21,7 @@ public sealed class FakeSteam : IWorkshop
     public Dictionary<string, (string Id, string Title)[]> Needs { get; } = [];
     public List<string> Titles { get; } = [];
     public HashSet<string> Subscribed { get; } = [];
+    public Dictionary<string, long> Likes { get; } = [];
     public List<string> Asked { get; } = [];
     public bool Down;
     public int Closed;
@@ -32,7 +33,7 @@ public sealed class FakeSteam : IWorkshop
         if (Wait is { } wait) await wait.Task;
         Check();
         var found = Titles.Where(t => t.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
-        return new WorkshopPage([.. found.Skip((page - 1) * 50).Take(50).Select(t => new WorkshopItem(t, t, null, Subscribed.Contains(t), 5))], found.Count);
+        return new WorkshopPage([.. found.Skip((page - 1) * 50).Take(50).Select(t => new WorkshopItem(t, t, null, Subscribed.Contains(t), Likes.GetValueOrDefault(t, 5)))], found.Count);
     }
     public Task SetSubscribed(string id, bool on) { Check(); if (on) Subscribed.Add(id); else Subscribed.Remove(id); return Task.CompletedTask; }
     public Task<IReadOnlyDictionary<string, IReadOnlyList<RequiredItem>>> Requirements(IReadOnlyList<string> ids)

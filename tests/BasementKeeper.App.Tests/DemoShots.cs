@@ -3,6 +3,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using BasementKeeper.App.Controls;
 
 namespace BasementKeeper.App.Tests;
 
@@ -31,6 +33,19 @@ public sealed class DemoShots : IDisposable
             window.CaptureRenderedFrame()!.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
         }
         Save("mods", "mods");
+
+        (string Title, string Picture, long Likes)[] jokes =
+        [
+            ("Realistic Guppy", "guppy", 9), ("Cricket's Head Every Run (not cheating)", "cricket", 1001), ("Honest Death Screen", "skill", 47210),
+            ("Cool Isaac (tears down, drip up)", "cool", 6969), ("Mom's Foot, Museum Edition", "foot", 2000), ("Poop Rework: Finally 2-Ply", "poop", 22222),
+            ("Delirium's Birthday (be nice)", "party", 1), ("Boss Farts 2: Louder", "fart", 80085),
+        ];
+        foreach (var joke in jokes) { app.Steam.Titles.Add(joke.Title); app.Steam.Likes[joke.Title] = joke.Likes; }
+        app.Steam.Subscribed.Add(jokes[1].Title);
+        vm.CurrentPage = "workshop"; Dispatcher.UIThread.RunJobs();
+        foreach (var (thumb, i) in window.GetVisualDescendants().OfType<ModThumb>().Where(t => t.IsEffectivelyVisible).Take(jokes.Length).Select((t, i) => (t, i)))
+            ((Panel)thumb.Child!).Children.OfType<Image>().Single().Source = new Bitmap(Path.Combine(folder, "..", "demo-mods", jokes[i].Picture + ".jpg"));
+        Save("workshop", "workshop");
         Save("diagnose", "diagnose");
         vm.SetEnabled(vm.Mods.Single(m => m.Name == "The Lamplighter"), false);
         await vm.PlayCommand.ExecuteAsync(null);
