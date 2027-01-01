@@ -8,7 +8,11 @@ public enum Sureness { Certain, Likely, Unknown }
 
 public enum FailureKind { DidNotLoad, KeptFailing }
 
-public sealed record Finding(Mod? Mod, string? ReportedName, FailureKind Kind, Sureness Sureness, int Count, string SampleLine);
+public sealed record Finding(Mod? Mod, string? ReportedName, FailureKind Kind, Sureness Sureness, int Count, string SampleLine)
+{
+    /// <summary>The same for every error of one mod.</summary>
+    public string Key => Mod?.Folder ?? ReportedName ?? "";
+}
 
 public sealed record LogReport(DateTimeOffset? Started, string? GameVersion, bool Repentogon, IReadOnlyList<Finding> Findings);
 
@@ -85,7 +89,7 @@ public static partial class LogReader
 
     private static void Add(Dictionary<string, Finding> found, Finding next)
     {
-        var key = next.Mod?.Folder ?? next.ReportedName ?? "";
+        var key = next.Key;
         if (!found.TryGetValue(key, out var old)) { found[key] = next; return; }
         var main = next.Kind < old.Kind ? next : old;   // failing to load matters more than later errors
         found[key] = main with { Count = old.Count + 1, Sureness = old.Sureness < next.Sureness ? old.Sureness : next.Sureness };
