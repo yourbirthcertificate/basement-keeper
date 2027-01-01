@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-INK, RED, SHINE, STEEL, NOTE, FOLD = "#1F1410", "#C4242B", "#EF8A80", "#7E8B92", "#F4D35E", "#C99F2E"
+INK, RED, SHINE, STEEL, NOTE, FOLD = "#1F1410", "#C4242B", "#EF8A80", "#7E8B92", "#E3D0A8", "#B0946A"
 SS = 4  # drawn this much larger, then scaled down
 
 
