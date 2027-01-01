@@ -48,8 +48,11 @@ public partial class MainWindow : Window
         Nav.ItemsSource = new RoomItem[]
         {
             new("mods", "Mods", Icons.Mods, 0),
+            new("workshop", "Workshop", Icons.Workshop, 0),
             new("diagnose", "Diagnose", Icons.Diagnose, model!.ProblemCount),
             new("backups", "Backups", Icons.Backups, 0),
+            new("repentogon", "REPENTOGON", Icons.Repentogon, 0),
+            new("settings", "Settings", Icons.Settings, 0),
         };
     }
 }

@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:BasementKeeper.App.Controls"
+             xmlns:p="using:BasementKeeper.App.Pages"
+             xmlns:core="using:BasementKeeper.Core"
+             xmlns:vm="using:BasementKeeper.App.ViewModels"
+             x:Class="BasementKeeper.App.Pages.WorkshopPage"
+             x:DataType="vm:WorkshopViewModel">
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Content="Open Steam Workshop" Command="{Binding OpenSteamCommand}" VerticalAlignment="Center" />
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock Classes="h1" Text="Workshop" />
+        <TextBlock Classes="soft" Text="Search Steam and add mods without leaving this window." VerticalAlignment="Bottom" Margin="0,0,0,6" />
+      </StackPanel>
+    </DockPanel>
+    <DockPanel Grid.Row="1" HorizontalSpacing="8">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button Name="SearchButton" Classes="main" Content="Search" Command="{Binding SearchCommand}" />
+        <c:ChoiceBox ItemsSource="{Binding Sorts}" SelectedItem="{Binding Sort}" Width="205" AutomationProperties.Name="Sort by">
+          <c:ChoiceBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static p:SortName.Instance}}" /></DataTemplate></c:ChoiceBox.ItemTemplate>
+        </c:ChoiceBox>
+      </StackPanel>
+      <TextBox Name="SearchBox" Text="{Binding Query}" PlaceholderText="Search the Workshop" AutomationProperties.Name="Search the Workshop">
+        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" /></TextBox.KeyBindings>
+      </TextBox>
+    </DockPanel>
+    <ScrollViewer Grid.Row="2">
+      <StackPanel Margin="0,0,14,60" Spacing="14">
+        <StackPanel IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="4,16" Spacing="10">
+          <TextBlock Classes="h2" Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <Button Content="Try again" Command="{Binding SearchCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+        <TextBlock Classes="soft" Margin="4,0" Text="Asking Steam for mods" IsVisible="{Binding IsBusy}" AutomationProperties.LiveSetting="Polite" />
+        <ItemsControl Name="Shop" ItemsSource="{Binding Cards}" SizeChanged="GridResized">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:WorkshopCard">
+              <DockPanel Margin="4,4,14,18">
+                <c:ModThumb DockPanel.Dock="Top" Height="132" Path="{Binding Picture}" Letter="{Binding Letter}" Margin="0,0,0,7" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="0,7,0,0">
+                  <Button Classes="main small" Content="{Binding ButtonText}" IsVisible="{Binding !Subscribed}" AutomationProperties.Name="{Binding ButtonName}"
+                          Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
+                  <Button Classes="small" Content="{Binding ButtonText}" IsVisible="{Binding Subscribed}" AutomationProperties.Name="{Binding ButtonName}"
+                          Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}" />
+                  <Button Classes="quiet small" Content="Details" ToolTip.Tip="Opens its page in Steam"
+                          Command="{Binding $parent[UserControl].((vm:WorkshopViewModel)DataContext).OpenItemCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Classes="name" Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                  <TextBlock Classes="line" Text="{Binding Likes}" />
+                </StackPanel>
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="Show more" Command="{Binding MoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Left" Margin="4,0" />
+        <TextBlock Classes="line" Margin="4,0" TextWrapping="Wrap" Text="While this page talks to Steam, Steam shows you as playing Isaac. That stops half a minute after the last search." />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

@@ -29,13 +29,17 @@
                     <TextBlock FontWeight="Bold" Text="{Binding Headline}" />
                     <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
                     <TextBlock Classes="soft" Text="{Binding Evidence}" TextWrapping="Wrap" />
-                    <Border Background="{DynamicResource PaperField}" Padding="10,8" Margin="0,4,0,0">
+                    <TextBlock Text="{Binding Cause}" TextWrapping="Wrap" IsVisible="{Binding Cause, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <ToggleButton Name="ShowLine" Classes="reveal" Content="Show the log line" HorizontalAlignment="Left" />
+                    <Border Background="{DynamicResource PaperField}" Padding="10,8" IsVisible="{Binding #ShowLine.IsChecked}">
                       <SelectableTextBlock Text="{Binding LogLine}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Line from the log" />
                     </Border>
                   </StackPanel>
                   <StackPanel Grid.Column="2" Spacing="7" Width="110">
                     <Button Classes="red wide" Content="Turn off" IsVisible="{Binding CanTurnOff}"
                             Command="{Binding $parent[UserControl].((vm:DiagnoseViewModel)DataContext).TurnOffCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="wide" Content="Reinstall" IsVisible="{Binding CanReinstall}" ToolTip.Tip="Replaces its files with the copy Steam keeps on this PC"
+                            Command="{Binding $parent[UserControl].((vm:DiagnoseViewModel)DataContext).ReinstallCommand}" CommandParameter="{Binding}" />
                     <Button Classes="quiet wide" Content="Ignore"
                             Command="{Binding $parent[UserControl].((vm:DiagnoseViewModel)DataContext).IgnoreCommand}" CommandParameter="{Binding}" />
                   </StackPanel>
@@ -44,6 +48,36 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <StackPanel Name="CrashFinder" DataContext="{Binding Crash}" Margin="4,20" Spacing="10" MaxWidth="680" HorizontalAlignment="Left">
+          <TextBlock Classes="h2" Text="Crash finder" />
+          <StackPanel Spacing="10" IsVisible="{Binding IsIdle}">
+            <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" />
+            <Button Name="StartCrashFinder" Classes="main" Content="Start crash finder" HorizontalAlignment="Left" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" />
+          </StackPanel>
+          <StackPanel Spacing="10" IsVisible="{Binding !IsIdle}">
+            <TextBlock FontWeight="Bold" FontSize="18" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Squares}" IsVisible="{Binding IsTesting}" AutomationProperties.AccessibilityView="Raw">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SuspectState">
+                  <Border Classes="suspect" Classes.testing="{Binding Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuspectState.Testing}}"
+                          Classes.cleared="{Binding Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuspectState.Cleared}}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="line" IsVisible="{Binding IsTesting}" Text="Red is on, dark is waiting, empty is cleared." />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsTesting}">
+              <Button Classes="red" Content="It still broke" Command="{Binding BrokeCommand}" />
+              <Button Classes="main" Content="It worked" Command="{Binding FineCommand}" />
+              <Button Classes="quiet" Content="Stop and put everything back" Command="{Binding PutBackCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsFound}">
+              <Button Classes="red" Content="Keep it off" Command="{Binding KeepOffCommand}" />
+              <Button Content="Put everything back" Command="{Binding PutBackCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </Grid>

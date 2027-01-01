@@ -14,6 +14,8 @@ public sealed record BackupRow(SaveBackup Backup)
 public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObject
 {
     public IReadOnlyList<BackupRow> Backups { get; private set; } = [];
+    public string Intro => main.Settings.BackUpOnPlay ? "Your saves are copied each time you press Play." : "Copies before playing are switched off in Settings.";
+    public string Keeping => $"Restoring from inside the app isn't ready yet. Each backup is a normal zip file with your Isaac and REPENTOGON saves in it. The newest {main.Settings.BackupsToKeep} automatic backups are kept, and the ones you make yourself are never deleted.";
     public bool NoBackups => Backups.Count == 0;
     public IReadOnlyList<string> Accounts { get; private set; } = [];
     public bool SeveralAccounts => Accounts.Count > 1;

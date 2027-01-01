@@ -4,11 +4,12 @@ namespace BasementKeeper.Core;
 
 public interface IGameProcess { bool IsRunning(); }
 
-public sealed class IsaacProcess : IGameProcess
+/// <param name="name">Without ".exe".</param>
+public sealed class RunningProcess(string name) : IGameProcess
 {
     public bool IsRunning()
     {
-        var found = Process.GetProcessesByName("isaac-ng");
+        var found = Process.GetProcessesByName(name);
         foreach (var p in found) p.Dispose();
         return found.Length > 0;
     }

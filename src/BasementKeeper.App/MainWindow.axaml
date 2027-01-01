@@ -34,8 +34,6 @@
             </DataTemplate>
           </c:ChoiceBox.ItemTemplate>
         </c:ChoiceBox>
-        <Button Name="ChangeGameButton" Classes="quiet" Content="Change game folder" FontSize="13" Foreground="{DynamicResource OnWall}"
-                HorizontalAlignment="Left" Margin="-6,0,0,-6" Command="{Binding ChooseGameCommand}" IsVisible="{Binding !NeedsGame}" />
       </StackPanel>
       <c:RoomNav Name="Nav" SelectedKey="{Binding CurrentPage, Mode=TwoWay}" AutomationProperties.Name="Pages" />
     </DockPanel>
@@ -49,6 +47,12 @@
                           IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=diagnose}" />
           <p:BackupsPage DataContext="{Binding BackupsPage}"
                          IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=backups}" />
+          <p:WorkshopPage DataContext="{Binding WorkshopPage}"
+                         IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=workshop}" />
+          <p:RepentogonPage DataContext="{Binding RepentogonPage}"
+                         IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=repentogon}" />
+          <p:SettingsPage DataContext="{Binding SettingsPage}"
+                         IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=settings}" />
         </Panel>
         <StackPanel IsVisible="{Binding NeedsGame}" Spacing="12" MaxWidth="560" HorizontalAlignment="Left">
           <TextBlock Classes="h1" Text="Where is Isaac?" />

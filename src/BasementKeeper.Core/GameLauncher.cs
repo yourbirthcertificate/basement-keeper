@@ -11,8 +11,15 @@ public static class GameLauncher
     {
         if (mode == LaunchMode.Vanilla) return new LaunchPlan($"steam://rungameid/{GameLocator.AppId}", [], null);
         return File.Exists(launcherPath)
-            ? new LaunchPlan(launcherPath, [$"--isaac={Path.Combine(paths.GameDir, "isaac-ng.exe")}"], null)
+            ? new LaunchPlan(launcherPath, [$"--isaac={Path.Combine(paths.GameDir, "isaac-ng.exe")}", "--launch-mode=repentogon"], null)
             : new LaunchPlan("", [], "Choose where REPENTOGONLauncher.exe is.");
+    }
+
+    /// <summary>The launcher downloads and installs REPENTOGON again, also when it is up to date.</summary>
+    public static LaunchPlan Update(GamePaths paths, string? launcherPath)
+    {
+        var plan = Plan(paths, LaunchMode.Repentogon, launcherPath);
+        return plan.Problem is null ? plan with { Arguments = [.. plan.Arguments, "--force-repentogon-update"] } : plan;
     }
 
     public static void Start(LaunchPlan plan, IGameProcess game)

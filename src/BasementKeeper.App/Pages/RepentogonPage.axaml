@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:BasementKeeper.App.Controls"
+             xmlns:p="using:BasementKeeper.App.Pages"
+             xmlns:core="using:BasementKeeper.Core"
+             xmlns:vm="using:BasementKeeper.App.ViewModels"
+             x:Class="BasementKeeper.App.Pages.RepentogonPage"
+             x:DataType="vm:RepentogonViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Option" x:DataType="vm:OptionRow">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,8">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" RowDefinitions="Auto,Auto">
+          <c:HeartSwitch IsChecked="{Binding IsOn, Mode=OneWay}" Command="{Binding FlipCommand}" Label="{Binding Title}" VerticalAlignment="Top" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Classes="name" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Classes="line" Text="{Binding Text}" TextWrapping="Wrap" />
+          </StackPanel>
+          <Border Grid.Row="1" Grid.Column="1" Classes="issue bad" Margin="0,8,0,4" IsVisible="{Binding IsAsking}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="small" Content="Leave it off" Command="{Binding CancelCommand}" />
+                <Button Classes="red small" Content="Turn it on anyway" Command="{Binding ConfirmCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Grid RowDefinitions="Auto,*" RowSpacing="14">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button Content="{Binding UpdateText}" Command="{Binding UpdateRepentogonCommand}" ToolTip.Tip="Starts the official launcher, which downloads and installs it again" />
+        <Button Classes="main" Content="Open launcher" Command="{Binding OpenLauncherCommand}" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Classes="h1" Text="REPENTOGON" />
+        <TextBlock Name="RepentogonStatus" Classes="soft" Text="{Binding Status}" TextWrapping="Wrap" />
+      </StackPanel>
+    </DockPanel>
+    <ScrollViewer Grid.Row="1">
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="28" Margin="0,0,14,60">
+        <StackPanel>
+          <TextBlock Classes="h2" Text="Launcher" />
+          <TextBlock Classes="line" Margin="0,0,0,6" TextWrapping="Wrap" Text="The same switches as in the official launcher." />
+          <Border Classes="list">
+            <StackPanel>
+              <TextBlock Margin="0,12" TextWrapping="Wrap" IsVisible="{Binding !HasLauncherOptions}" Text="The launcher has no settings yet. Open it once, then they show up here." />
+              <ItemsControl ItemsSource="{Binding LauncherOptions}" ItemTemplate="{StaticResource Option}" IsVisible="{Binding HasLauncherOptions}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <TextBlock Classes="h2" Text="In the game" />
+          <TextBlock Classes="line" Margin="0,0,0,6" TextWrapping="Wrap" Text="REPENTOGON's own options. They count from the next start." />
+          <Border Classes="list">
+            <StackPanel>
+              <TextBlock Margin="0,12" TextWrapping="Wrap" IsVisible="{Binding !HasGameOptions}" Text="Start Isaac with REPENTOGON once, then its options show up here." />
+              <ItemsControl ItemsSource="{Binding GameOptions}" ItemTemplate="{StaticResource Option}" IsVisible="{Binding HasGameOptions}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

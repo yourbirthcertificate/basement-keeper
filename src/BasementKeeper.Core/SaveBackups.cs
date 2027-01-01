@@ -10,7 +10,7 @@ public sealed record SaveBackup(string Path, DateTimeOffset When, bool Manual, i
 
 public sealed class SaveBackups(string dataDir, WriteGuard guard, TimeProvider clock)
 {
-    private const int AutomaticToKeep = 20;
+    public int AutomaticToKeep { get; set; } = 20;
     private const string TimeFormat = "yyyyMMdd-HHmmss-fff";
     private const string ManifestName = "manifest.json";
     private sealed record SavedFile(string Entry, string Source, string Sha256);

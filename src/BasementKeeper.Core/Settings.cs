@@ -3,7 +3,8 @@ namespace BasementKeeper.Core;
 public enum LaunchMode { Repentogon, Vanilla }
 
 public sealed record Settings(string? GameDir = null, string? LauncherPath = null, LaunchMode Mode = LaunchMode.Repentogon,
-    string? LastProfile = null, string? SteamAccountId = null);
+    string? LastProfile = null, string? SteamAccountId = null,
+    bool BackUpOnPlay = true, int BackupsToKeep = 20);
 
 public sealed class SettingsStore(string dataDir)
 {

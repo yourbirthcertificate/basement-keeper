@@ -12,7 +12,7 @@
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="12">
         <TextBlock Classes="h1" Text="Backups" />
-        <TextBlock Classes="soft" Text="Your saves are copied each time you press Play." VerticalAlignment="Bottom" Margin="0,0,0,6" />
+        <TextBlock Classes="soft" Text="{Binding Intro}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
       </StackPanel>
     </DockPanel>
     <StackPanel Grid.Row="1" Spacing="10">
@@ -22,7 +22,7 @@
                   AutomationProperties.Name="Steam account" />
       </StackPanel>
       <TextBlock TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
-                 Text="Restoring from inside the app isn't ready yet. Each backup is a normal zip file with your Isaac and REPENTOGON saves in it. The newest 20 automatic backups are kept, and the ones you make yourself are never deleted." />
+                 Text="{Binding Keeping}" />
     </StackPanel>
     <ScrollViewer Grid.Row="2">
       <StackPanel Margin="0,0,14,60">

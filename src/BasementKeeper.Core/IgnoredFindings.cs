@@ -17,5 +17,7 @@ public sealed class IgnoredFindings(string dataDir)
     public void Restore(Finding finding) =>
         Save(Current with { Keys = [.. Current.Keys.Where(k => !k.Equals(finding.Key, StringComparison.OrdinalIgnoreCase))] });
 
+    public void Forget() => Save(new State(null, []));
+
     private void Save(State next) { JsonFile.Save(file, next); state = next; }
 }

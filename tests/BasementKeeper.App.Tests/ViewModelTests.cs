@@ -15,18 +15,33 @@ public sealed class FakeDialogs : IDialogs
     public void Open(string target) => Opened = target;
 }
 
-/// <summary>Answers like a Workshop page. Needs: Workshop ID to (ID, title) of what it requires.</summary>
-public sealed class FakeSteam : HttpMessageHandler
+/// <summary>A made-up Workshop. Needs: Workshop ID to (ID, title) of what it requires.</summary>
+public sealed class FakeSteam : IWorkshop
 {
     public Dictionary<string, (string Id, string Title)[]> Needs { get; } = [];
+    public List<string> Titles { get; } = [];
+    public HashSet<string> Subscribed { get; } = [];
+    public List<string> Asked { get; } = [];
     public bool Down;
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
+    public int Closed;
+    public TaskCompletionSource? Wait;
+
+    public async Task<WorkshopPage> Search(string text, WorkshopSort sort, int page)
     {
-        if (Down) throw new HttpRequestException("no network");
-        var id = request.RequestUri!.Query.Split('=', '&')[1];
-        var items = string.Concat(Needs.GetValueOrDefault(id, []).Select(n => $"<a href=\"https://steamcommunity.com/workshop/filedetails/?id={n.Id}\"><div class=\"requiredItem\">{n.Title}</div></a>"));
-        return Task.FromResult(new HttpResponseMessage { Content = new StringContent($"<div class=\"workshopItemTitle\"></div><div id=\"RequiredItems\">{items}</div>") });
+        Asked.Add($"{text}|{sort}|{page}");
+        if (Wait is { } wait) await wait.Task;
+        Check();
+        var found = Titles.Where(t => t.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+        return new WorkshopPage([.. found.Skip((page - 1) * 50).Take(50).Select(t => new WorkshopItem(t, t, null, Subscribed.Contains(t), 5))], found.Count);
     }
+    public Task SetSubscribed(string id, bool on) { Check(); if (on) Subscribed.Add(id); else Subscribed.Remove(id); return Task.CompletedTask; }
+    public Task<IReadOnlyDictionary<string, IReadOnlyList<RequiredItem>>> Requirements(IReadOnlyList<string> ids)
+    {
+        Check();
+        return Task.FromResult<IReadOnlyDictionary<string, IReadOnlyList<RequiredItem>>>(ids.ToDictionary(i => i, i => (IReadOnlyList<RequiredItem>)[.. Needs.GetValueOrDefault(i, []).Select(n => new RequiredItem(n.Id, n.Title))]));
+    }
+    public void Close() => Closed++;
+    private void Check() { if (Down) throw new WorkshopException("Start Steam first."); }
 }
 
 public static class Rows
@@ -43,6 +58,7 @@ public sealed class AppUnderTest : IDisposable
 {
     public FakeGame Game { get; } = new();
     public FakeProcess Isaac { get; } = new();
+    public FakeProcess Launcher { get; } = new();
     public FakeDialogs Dialogs { get; } = new();
     public List<LaunchPlan> Started { get; } = [];
     public bool Installed = true;
@@ -50,7 +66,7 @@ public sealed class AppUnderTest : IDisposable
 
     public MainViewModel Open() => new(new AppServices(DataDir,
         chosen => Installed || chosen == Game.Paths.GameDir ? Game.Paths : null,
-        Isaac, TimeProvider.System, Started.Add, Dialogs, new HttpClient(Steam), (work, then) => { work(); then(); }, TimeSpan.Zero));
+        Isaac, Launcher, TimeProvider.System, Started.Add, Dialogs, Steam, (work, then) => { work(); then(); }));
 
     public FakeSteam Steam { get; } = new();
 
@@ -338,7 +354,7 @@ public sealed class LoadOrderPageTests : IDisposable
         app.Game.AddMod("a", id: "1"); app.Steam.Down = true;
         var vm = app.Open();
         await vm.ModsPage.CheckSteamCommand.ExecuteAsync(null);
-        Assert.Equal("Checked 0 of 1. Steam can't be reached right now.", vm.Notice!.Text);
+        Assert.Equal("Start Steam first.", vm.Notice!.Text);
         Assert.Equal("Check required mods", vm.ModsPage.CheckText);
     }
 

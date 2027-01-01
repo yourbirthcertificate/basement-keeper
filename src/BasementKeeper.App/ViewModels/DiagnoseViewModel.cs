@@ -7,7 +7,8 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BasementKeeper.App.ViewModels;
 
-public sealed record FindingRow(Finding Finding)
+/// <param name="Cause">What may be behind it, or null.</param>
+public sealed record FindingRow(Finding Finding, string? Cause = null, bool CanReinstall = false)
 {
     public string Title => Finding.Mod?.DisplayName ?? Finding.ReportedName ?? "Unknown mod";
     public string? ThumbnailPath => Finding.Mod?.ThumbnailPath;
@@ -29,6 +30,7 @@ public sealed record FindingRow(Finding Finding)
 
 public sealed partial class DiagnoseViewModel(MainViewModel main) : ObservableObject
 {
+    public CrashFinderViewModel Crash { get; } = new(main);
     public IReadOnlyList<FindingRow> Findings { get; private set; } = [];
     public bool HasLog => main.Report is not null;
     private bool LogIsEmpty => main.Report is { Started: null, GameVersion: null, Findings.Count: 0 };
@@ -47,8 +49,36 @@ public sealed partial class DiagnoseViewModel(MainViewModel main) : ObservableOb
 
     internal void Update()
     {
-        if (!Findings.Select(f => f.Finding).SequenceEqual(main.Problems)) Findings = [.. main.Problems.Select(f => new FindingRow(f))];
+        List<FindingRow> next = [.. main.Problems.Select(f => new FindingRow(f, CauseOf(f), f.Mod is { } mod && main.Paths is { } paths && ModReinstaller.HasCopy(paths, mod)))];
+        if (!Findings.SequenceEqual(next)) Findings = next;
         OnPropertyChanged("");
+        Crash.Update();
+    }
+
+    private string? CauseOf(Finding finding)
+    {
+        if (finding.Mod is not { } mod) return null;
+        if (main.ModsPage.RequirementsOf(mod).FirstOrDefault(r => r.State != RequirementState.On) is { } need)
+            return $"Possible cause: it needs {need.Title}, which is {(need.State == RequirementState.Off ? "off" : "not installed")}.";
+        return main.Report is { Repentogon: true, Started: { } run } && main.RepentogonPage.Install is { } install && install.Since <= run && run - install.Since < TimeSpan.FromDays(14)
+            ? $"Possible cause: REPENTOGON changed{(install.Version.Length > 0 ? $" to {install.Version}" : "")} on {Words.Day(install.Since)}, and this mod may not support it yet. That link is a guess. The error itself is from your log."
+            : null;
+    }
+
+    [RelayCommand]
+    private async Task Reinstall(FindingRow row)
+    {
+        if (row.Finding.Mod is not { } mod || main.Paths is not { } paths) return;
+        Action? undo = null;
+        Exception? problem = null;
+        await Task.Run(() =>
+        {
+            try { undo = main.Reinstaller.Reinstall(paths, mod); }
+            catch (Exception e) when (e is GameRunningException or IOException or UnauthorizedAccessException) { problem = e; }
+        });
+        main.Refresh();
+        main.Notice = problem is not null ? new Notice($"{mod.DisplayName} wasn't reinstalled. {problem.Message}")
+            : new Notice($"{mod.DisplayName} has fresh files from Steam. Play again to see if it works.", () => { main.Try(undo!); main.Refresh(); });
     }
 
     [RelayCommand]
@@ -106,6 +136,7 @@ public sealed partial class DiagnoseViewModel(MainViewModel main) : ObservableOb
 
 internal static class Words
 {
+    public static string Day(DateTimeOffset at) => at.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
     /// <summary>English on purpose, because the rest of the app is.</summary>
     public static string Time(DateTimeOffset at) => at.ToLocalTime().ToString("d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture);
 }

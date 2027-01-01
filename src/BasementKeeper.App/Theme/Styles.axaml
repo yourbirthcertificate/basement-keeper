@@ -217,6 +217,30 @@
     <Setter Property="FontSize" Value="13" />
   </Style>
 
+  <Style Selector="Border.suspect">
+    <Setter Property="Width" Value="25" />
+    <Setter Property="Height" Value="25" />
+    <Setter Property="Margin" Value="0,0,4,4" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="Background" Value="{DynamicResource InkHover}" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+  <Style Selector="Border.suspect.testing">
+    <Setter Property="Background" Value="{DynamicResource Badge}" />
+  </Style>
+  <Style Selector="Border.suspect.cleared">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+  <Style Selector="ToggleButton.reveal, ToggleButton.reveal:checked, ToggleButton.reveal:checked:pointerover">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0,4" />
+    <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+  </Style>
+
   <!-- Our own window buttons -->
   <Style Selector="Button.frame">
     <Setter Property="Width" Value="46" />

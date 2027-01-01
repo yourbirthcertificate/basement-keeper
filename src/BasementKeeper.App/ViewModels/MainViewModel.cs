@@ -20,12 +20,16 @@ public sealed partial class MainViewModel : ObservableObject
         LaunchMode = Settings.Mode;
         var guard = new WriteGuard(services.Process);
         Toggler = new ModToggler(guard);
-        Saves = new SaveBackups(services.DataDir, guard, services.Clock);
+        Saves = new SaveBackups(services.DataDir, guard, services.Clock) { AutomaticToKeep = Settings.BackupsToKeep };
+        Reinstaller = new ModReinstaller(services.DataDir, guard);
         Ignored = new IgnoredFindings(services.DataDir);
         Order = new LoadOrder(services.DataDir, guard, CommunityRules.BuiltIn);
         ModsPage = new ModsViewModel(this);
         DiagnosePage = new DiagnoseViewModel(this);
         BackupsPage = new BackupsViewModel(this);
+        WorkshopPage = new WorkshopViewModel(this);
+        RepentogonPage = new RepentogonViewModel(this);
+        SettingsPage = new SettingsViewModel(this);
         Try(() => Paths = (Settings.GameDir is { } dir ? services.Locate(dir) : null) ?? services.Locate(null));
         IsGameRunning = services.Process.IsRunning();
         Refresh();
@@ -35,6 +39,7 @@ public sealed partial class MainViewModel : ObservableObject
     internal AppServices Services { get; }
     internal ModToggler Toggler { get; }
     internal SaveBackups Saves { get; }
+    internal ModReinstaller Reinstaller { get; }
     internal IgnoredFindings Ignored { get; }
     internal LoadOrder Order { get; }
     internal Settings Settings { get; private set; }
@@ -48,6 +53,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ModsViewModel ModsPage { get; }
     public DiagnoseViewModel DiagnosePage { get; }
     public BackupsViewModel BackupsPage { get; }
+    public WorkshopViewModel WorkshopPage { get; }
+    public RepentogonViewModel RepentogonPage { get; }
+    public SettingsViewModel SettingsPage { get; }
     public bool NeedsGame => Paths is null;
     public IReadOnlyList<LaunchMode> LaunchModes { get; } = [LaunchMode.Repentogon, LaunchMode.Vanilla];
 
@@ -56,6 +64,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial int ProblemCount { get; private set; }
     [ObservableProperty] public partial bool IsGameRunning { get; private set; }
     [ObservableProperty] public partial LaunchMode LaunchMode { get; set; }
+
+    partial void OnCurrentPageChanged(string value) { if (value == "workshop") WorkshopPage.Opened(); }
 
     partial void OnLaunchModeChanged(LaunchMode value)
     {
@@ -70,9 +80,11 @@ public sealed partial class MainViewModel : ObservableObject
         ReadLog();
         Problems = [.. Report?.Findings.Where(f => f.Mod is not { Enabled: false } && !Ignored.IsIgnored(Report.Started, f)) ?? []];
         ProblemCount = Problems.Count;
+        RepentogonPage.Update();
         ModsPage.Update();
         DiagnosePage.Update();
         BackupsPage.Update();
+        SettingsPage.Update();
     });
 
     private void ReadLog()
@@ -123,21 +135,36 @@ public sealed partial class MainViewModel : ObservableObject
         if (Paths is null) return;
         if (Services.Process.IsRunning()) { Notice = new Notice("Isaac is already running."); return; }
 
+        if (LaunchMode == LaunchMode.Repentogon && (LauncherIsOpen() || await LauncherOrAsk() is null)) return;
         var plan = GameLauncher.Plan(Paths, LaunchMode, Settings.LauncherPath);
-        if (plan.Problem is not null)
-        {
-            if (await Ask(d => d.PickProgram(plan.Problem)) is not { } launcher) return;
-            if (!Path.GetFileName(launcher).Equals(LauncherName, StringComparison.OrdinalIgnoreCase))
-            {
-                Notice = new Notice($"That isn't {LauncherName}.");
-                return;
-            }
-            Remember(s => s with { LauncherPath = launcher });
-            plan = GameLauncher.Plan(Paths, LaunchMode, launcher);
-        }
 
-        var backupProblem = await BackUpBeforePlaying(Paths);
+        var backupProblem = Settings.BackUpOnPlay ? await BackUpBeforePlaying(Paths) : null;
+        await Task.Run(Services.Workshop.Close);   // or Steam thinks Isaac is already running
         if (Try(() => Services.Start(plan))) Notice = new Notice(backupProblem ?? "Starting Isaac.");
+    }
+
+    /// <summary>Only one launcher can be open. Says so if it is.</summary>
+    internal bool LauncherIsOpen()
+    {
+        if (!Services.Launcher.IsRunning()) return false;
+        Notice = new Notice("The REPENTOGON launcher is already open. Use its window, or close it first.");
+        return true;
+    }
+
+    internal async Task<string?> LauncherOrAsk()
+    {
+        if (File.Exists(Settings.LauncherPath)) return Settings.LauncherPath;
+        await ChooseLauncher();
+        return File.Exists(Settings.LauncherPath) ? Settings.LauncherPath : null;
+    }
+
+    [RelayCommand]
+    private async Task ChooseLauncher()
+    {
+        if (await Ask(d => d.PickProgram($"Choose where {LauncherName} is.")) is not { } launcher) return;
+        if (!Path.GetFileName(launcher).Equals(LauncherName, StringComparison.OrdinalIgnoreCase)) { Notice = new Notice($"That isn't {LauncherName}."); return; }
+        Remember(s => s with { LauncherPath = launcher });
+        Refresh();
     }
 
     private async Task<string?> BackUpBeforePlaying(GamePaths paths)
@@ -153,8 +180,17 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception e) when (IsExpected(e)) { return $"Starting Isaac. Your saves could not be backed up: {e.Message}"; }
     }
 
+    /// <summary>The crash finder decides which mods are on until it is done.</summary>
+    internal bool ModsAreBusy()
+    {
+        if (DiagnosePage.Crash.IsIdle) return false;
+        Notice = new Notice(CrashFinderViewModel.Busy);
+        return true;
+    }
+
     internal void SetEnabled(Mod mod, bool on)
     {
+        if (ModsAreBusy()) { Refresh(); return; }
         var done = Try(() => Toggler.Set(mod, on));
         if (!done && !Directory.Exists(mod.FullPath)) Notice = new Notice($"{mod.DisplayName} is no longer in the mods folder.");
         Refresh();

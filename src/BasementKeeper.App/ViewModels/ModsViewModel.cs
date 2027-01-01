@@ -32,7 +32,7 @@ public sealed partial class ModsViewModel : ObservableObject
     {
         this.main = main;
         store = new ProfileStore(main.Services.DataDir, main.Toggler);
-        steam = new SteamRequirements(main.Services.DataDir, main.Services.Http, main.Services.Clock, main.Services.SteamPause);
+        steam = new SteamRequirements(main.Services.DataDir, main.Services.Clock);
         checks = new ModChecks(CommunityRules.BuiltIn, steam.Of);
     }
 
@@ -170,6 +170,8 @@ public sealed partial class ModsViewModel : ObservableObject
     // What mods need
 
     internal IReadOnlyList<Requirement> RequirementsOf(Mod mod) => checks.RequirementsOf(mod, main.Mods, main.LaunchMode);
+    /// <summary>The mods among these that this one can't run without.</summary>
+    internal IEnumerable<Mod> Needs(Mod mod, IReadOnlyList<Mod> among) => checks.RequiredIds(mod).SelectMany(id => among.Where(m => m.WorkshopId is { } have && CommunityRules.BuiltIn.Covers(have, id)));
     internal bool SteamKnows(Mod mod) => steam.Of(mod) is not null;
     internal IEnumerable<Mod> NeededBy(Mod mod) =>
         mod.WorkshopId is null ? [] : main.Mods.Where(m => m.Folder != mod.Folder && checks.RequiredIds(m).Any(id => CommunityRules.BuiltIn.Covers(mod.WorkshopId, id)));
@@ -185,38 +187,28 @@ public sealed partial class ModsViewModel : ObservableObject
         }
     }
 
-    private CancellationTokenSource? steamCheck;
-
-    /// <summary>The button starts the lookup, shows how far it is, and stops it.</summary>
     [ObservableProperty] public partial string CheckText { get; private set; } = CheckIdle;
     private const string CheckIdle = "Check required mods";
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
+    [RelayCommand]
     private async Task CheckSteam()
     {
-        if (steamCheck is not null) { steamCheck.Cancel(); return; }
-        using var stop = steamCheck = new CancellationTokenSource();
-        RequirementCheck? result = null;
-        var waiting = 0;
+        CheckText = "Asking Steam";
         try
         {
-            var ask = steam.Waiting(order.OrderByDescending(m => m.Enabled));
-            waiting = ask.Count;
-            if (waiting > 0) CheckText = $"Stop checking (0 of {waiting})";
-            result = await steam.Check(ask, (done, resting) => { CheckText = $"{(resting ? "Steam wants a break" : "Stop checking")} ({done} of {waiting})"; if (!resting) ShowChecks(); }, stop.Token);
+            string[] ids = [.. main.Mods.Select(m => m.WorkshopId).OfType<string>().Where(id => id.Length > 0 && id.All(char.IsAsciiDigit)).Distinct()];
+            var answers = await main.Services.Workshop.Requirements(ids);
+            if (!main.Try(() => steam.Learn(answers))) return;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { main.Notice = new Notice(e.Message); }
-        finally { steamCheck = null; CheckText = CheckIdle; }
-        ShowChecks();
-        if (result is null) return;
-        var missing = rows.Values.Count(r => r.Enabled && r.Requirements.Any(q => !q.IsFine));
-        var found = missing switch
+        catch (WorkshopException e) { main.Notice = new Notice(e.Message); return; }
+        finally { CheckText = CheckIdle; }
+        main.Refresh();
+        main.Notice = new Notice(rows.Values.Count(r => r.Enabled && r.Requirements.Any(q => !q.IsFine)) switch
         {
             0 => "Every mod that is on has what it needs.",
             1 => "1 mod is missing something it needs.",
-            _ => $"{missing} mods are missing something they need.",
-        };
-        main.Notice = new Notice(result.Checked == waiting ? found : $"Checked {result.Checked} of {waiting}. {result.Problem}".TrimEnd());
+            var missing => $"{missing} mods are missing something they need.",
+        });
     }
 
     // Load order
@@ -382,6 +374,7 @@ public sealed partial class ModsViewModel : ObservableObject
 
     private bool Apply(Profile profile, string? nameAfter, Action<ApplyResult> done)
     {
+        if (main.ModsAreBusy()) return false;
         main.Refresh();   // mods may have been added or removed since the last scan
         var worked = main.Try(() => done(store.Apply(profile, main.Mods)));
         if (worked)

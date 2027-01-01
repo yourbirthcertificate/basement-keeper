@@ -13,5 +13,6 @@ public static class Icons
     public static Geometry Conflicts { get; } = Geometry.Parse("M4 4.3 17.1 16.9M20.1 3.9 6.8 17.2M3.1 14.8 9.2 21M20.9 15.1 15 20.9");
     public static Geometry Backups { get; } = Geometry.Parse("M4.1 9.2C3.8 3.1 20.1 2.9 20 9L20.2 19.8 3.9 20.1ZM4 12.2C9 11.6 15 12.4 20 11.9M10.1 12.1 9.9 16.2 14.1 16 14 12");
     public static Geometry Repentogon { get; } = Geometry.Parse("M12.1 2.9C11.8 9 12.4 15 12 21M6 8.2 18.1 7.8M8.1 21.1 16 20.8");
-
+    /// <summary>Three sliders.</summary>
+    public static Geometry Settings { get; } = Geometry.Parse("M4 6.9 20.1 6.5M3.9 12.3 20 12M4.2 17.6 19.8 17.4M8.2 4.4 8 9.1M15.9 9.8 16.1 14.3M10.2 15.2 10 19.8");
 }

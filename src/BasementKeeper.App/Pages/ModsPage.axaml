@@ -65,7 +65,7 @@
       <DockPanel Grid.Row="3" HorizontalSpacing="8" Margin="0,0,0,12">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
           <ToggleButton Name="WarningsChip" Classes="chip" Content="{Binding WarningsTitle}" IsChecked="{Binding OnlyWarnings}" />
-          <Button Name="CheckButton" Content="{Binding CheckText}" Command="{Binding CheckSteamCommand}" ToolTip.Tip="Looks up each mod's required items on Steam. This takes a few minutes, and you can keep using the app." />
+          <Button Name="CheckButton" Content="{Binding CheckText}" Command="{Binding CheckSteamCommand}" ToolTip.Tip="Asks Steam what each mod needs to work. Steam shows you as playing Isaac for a moment." />
           <Button Name="SortButton" Classes="main" Content="Sort for me" Command="{Binding SortForMeCommand}" ToolTip.Tip="Suggests a load order from community rules and required mods" />
         </StackPanel>
         <TextBox Text="{Binding Query}" PlaceholderText="Search names or tags" AutomationProperties.Name="Search mods" />

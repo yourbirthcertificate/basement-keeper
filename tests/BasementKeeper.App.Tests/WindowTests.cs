@@ -237,13 +237,13 @@ public sealed class WindowTests : IDisposable
         AddTypicalMods();
         var (window, vm) = Show();
         var nav = All<RoomNav>(window).Single();
-        Assert.Equal(["Mods", "Diagnose, 2 problems", "Backups"], nav.Items.Cast<RoomItem>().Select(i => i.AccessibleName));
+        Assert.Equal(["Mods", "Workshop", "Diagnose, 2 problems", "Backups", "REPENTOGON", "Settings"], nav.Items.Cast<RoomItem>().Select(i => i.AccessibleName));
         nav.SelectedKey = "diagnose";
         Assert.Equal("diagnose", vm.CurrentPage);
         vm.DiagnosePage.TurnOffCommand.Execute(vm.DiagnosePage.Findings[0]);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("diagnose", vm.CurrentPage);   // updating the count must not change the page
-        Assert.Equal("Diagnose, 1 problem", ((RoomItem)nav.Items[1]!).AccessibleName);
+        Assert.Equal("Diagnose, 1 problem", ((RoomItem)nav.Items[2]!).AccessibleName);
     }
 
     [AvaloniaFact]
@@ -262,12 +262,15 @@ public sealed class WindowTests : IDisposable
     public void Every_page_renders(int width, int height)
     {
         AddTypicalMods(); app.AddSave("11");
+        app.Steam.Titles.AddRange(Enumerable.Range(0, 60).Select(i => i == 1 ? "A mod with a name that is so long that it can never fit on two lines of a small card" : $"Mod {i}")); app.Steam.Subscribed.Add("Mod 2");
+        app.AddRepentogonData(); File.WriteAllText(Path.Combine(app.Game.Paths.DocsDir, "Repentogon", "options.ini"), "[VanillaTweaks]\n"); File.WriteAllText(Path.Combine(app.Game.Paths.DocsDir, "..", "repentogon_launcher.ini"), "[Repentogon]\n");
         var (window, vm) = Show(width, height);
+        vm.RepentogonPage.LauncherOptions.Single(o => o.Option.Key == "LuaDebug").FlipCommand.Execute(null);
         vm.ModsPage.NewProfileName = "Main run"; vm.ModsPage.SaveAsNewCommand.Execute(null);
         vm.ModsPage.Visible[5].Enabled = false;
         vm.BackupsPage.BackUpNowCommand.Execute(null);
         vm.Notice = new Notice("Mod number 03 is off", () => { });
-        foreach (var (page, heading) in new[] { ("mods", "Mods"), ("diagnose", "Diagnose"), ("backups", "Backups") })
+        foreach (var (page, heading) in new[] { ("mods", "Mods"), ("diagnose", "Diagnose"), ("backups", "Backups"), ("workshop", "Workshop"), ("repentogon", "REPENTOGON"), ("settings", "Settings") })
         {
             vm.CurrentPage = page;
             Dispatcher.UIThread.RunJobs();
@@ -316,8 +319,39 @@ public sealed class WindowTests : IDisposable
     [AvaloniaFact]
     public void Game_folder_can_be_changed_later()
     {
-        var (window, _) = Show();
+        var (window, vm) = Show();
+        vm.CurrentPage = "settings"; Dispatcher.UIThread.RunJobs();
         Click(window, All<Button>(window).Single(b => b.Name == "ChangeGameButton"));
         Assert.Equal(1, app.Dialogs.Asked);
+    }
+
+    [AvaloniaFact]
+    public void New_pages_work_with_mouse_and_keyboard()
+    {
+        AddTypicalMods(); app.Steam.Titles.AddRange(["Apple", "Berry"]);
+        var (window, vm) = Show();
+        vm.CurrentPage = "workshop"; Dispatcher.UIThread.RunJobs();
+        All<TextBox>(window).Single(b => b.Name == "SearchBox").Focus();
+        window.KeyTextInput("berry"); Press(window, PhysicalKey.Enter);
+        Assert.Equal("Berry", Assert.Single(vm.WorkshopPage.Cards).Title);
+        Click(window, All<Button>(window).Single(b => b.Content as string == "Subscribe"));
+        Assert.Contains("Berry", app.Steam.Subscribed);
+
+        vm.CurrentPage = "settings"; Dispatcher.UIThread.RunJobs();
+        Click(window, All<HeartSwitch>(window).Single());
+        Assert.False(vm.SettingsPage.BackUpOnPlay);
+        Assert.False(All<HeartSwitch>(window).Single().IsChecked);
+
+        vm.CurrentPage = "diagnose"; Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain(All<SelectableTextBlock>(window), t => t.Text!.Contains("boom"));
+        Click(window, All<Avalonia.Controls.Primitives.ToggleButton>(window).First(b => b.Name == "ShowLine"));
+        Assert.Contains(All<SelectableTextBlock>(window), t => t.Text!.Contains("boom"));
+        var start = All<Button>(window).Single(b => b.Name == "StartCrashFinder");
+        start.BringIntoView(); Dispatcher.UIThread.RunJobs();
+        Click(window, start);
+        Assert.True(vm.DiagnosePage.Crash.IsTesting);
+        foreach (var scroll in All<ScrollViewer>(window)) scroll.ScrollToEnd();
+        vm.Notice = null; Dispatcher.UIThread.RunJobs();
+        Shot.Save(window, "crash-finder");
     }
 }

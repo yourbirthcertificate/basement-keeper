@@ -7,12 +7,13 @@ using Avalonia.Threading;
 
 namespace BasementKeeper.App.Controls;
 
-/// <summary>A mod's own picture, loaded in the background. Shows its first letter until then, or if there is none.</summary>
+/// <summary>A mod's own picture, from a file or an https address, loaded in the background. Shows its first letter until then, or if there is none.</summary>
 public class ModThumb : Border
 {
     public static readonly StyledProperty<string?> PathProperty = AvaloniaProperty.Register<ModThumb, string?>(nameof(Path));
     public static readonly StyledProperty<string?> LetterProperty = AvaloniaProperty.Register<ModThumb, string?>(nameof(Letter));
-    private const int MaxPixels = 160;
+    private const int MaxPixels = 160, MaxDownloaded = 360;
+    private static readonly HttpClient Pictures = new() { Timeout = TimeSpan.FromSeconds(20), MaxResponseContentBufferSize = 8 << 20 };
     private readonly Image image = new() { Stretch = Stretch.UniformToFill };
     private readonly TextBlock letter = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
@@ -37,9 +38,15 @@ public class ModThumb : Border
     {
         image.Source = null;
         if (path is null) return;
-        var bitmap = await Task.Run(() => Decode(path));
+        var bitmap = await Task.Run(() => path.StartsWith("https://", StringComparison.Ordinal) ? Download(path) : Task.FromResult(Decode(path)));
         // Rows are reused while scrolling, so the picture may belong to another mod by now.
         Dispatcher.UIThread.Post(() => { if (path == Path) image.Source = bitmap; });
+    }
+
+    private static async Task<Bitmap?> Download(string address)
+    {
+        try { return Bitmap.DecodeToWidth(new MemoryStream(await Pictures.GetByteArrayAsync(address)), MaxDownloaded); }
+        catch (Exception) { return null; }
     }
 
     private static Bitmap? Decode(string path)

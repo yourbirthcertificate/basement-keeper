@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using BasementKeeper.App.Steam;
 using BasementKeeper.App.ViewModels;
 using BasementKeeper.Core;
 using Microsoft.Win32;
@@ -16,23 +17,24 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();
-            window.DataContext = new MainViewModel(RealServices(new WindowDialogs(window)));
+            var workshop = new SteamWorkshop(Environment.ProcessPath!);
+            window.DataContext = new MainViewModel(RealServices(new WindowDialogs(window), workshop));
             desktop.MainWindow = window;
+            desktop.Exit += (_, _) => workshop.Dispose();
         }
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static AppServices RealServices(IDialogs dialogs)
+    private static AppServices RealServices(IDialogs dialogs, IWorkshop workshop)
     {
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         var steam = OperatingSystem.IsWindows() &&
             Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) is string path ? Path.GetFullPath(path) : null;
-        var process = new IsaacProcess();
+        var process = new RunningProcess("isaac-ng");
         return new AppServices(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BasementKeeper"),
             chosen => chosen is null ? GameLocator.Find(steam, documents) : GameLocator.FromGameDir(chosen, steam, documents),
-            process, TimeProvider.System, plan => GameLauncher.Start(plan, process), dialogs,
-            new HttpClient { Timeout = TimeSpan.FromSeconds(20) },
-            async (work, then) => { await Task.Run(work); then(); }, TimeSpan.FromSeconds(3.5));
+            process, new RunningProcess("REPENTOGONLauncher"), TimeProvider.System, plan => GameLauncher.Start(plan, process), dialogs, workshop,
+            async (work, then) => { await Task.Run(work); then(); });
     }
 }
