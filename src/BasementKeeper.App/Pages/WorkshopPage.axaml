@@ -11,7 +11,7 @@
       <Button DockPanel.Dock="Right" Content="Open Steam Workshop" Command="{Binding OpenSteamCommand}" VerticalAlignment="Center" />
       <StackPanel Orientation="Horizontal" Spacing="12">
         <TextBlock Classes="h1" Text="Workshop" />
-        <TextBlock Classes="soft" Text="Search Steam and add mods without leaving this window." VerticalAlignment="Bottom" Margin="0,0,0,6" />
+        <TextBlock Classes="soft" Text="Search Steam and add mods without leaving the basement." VerticalAlignment="Bottom" Margin="0,0,0,6" />
       </StackPanel>
     </DockPanel>
     <DockPanel Grid.Row="1" HorizontalSpacing="8">

@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-First public version.
+First trip out of the basement.
 
 - Turn mods on and off, with undo. You can save a set of mods as a profile.
 - Sort the load order with community rules, or drag mods where you want them.

@@ -160,11 +160,11 @@
       </Grid>
 
       <StackPanel Grid.Row="4" IsVisible="{Binding NothingMatches}" Margin="8,60" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Top">
-        <TextBlock Classes="h2" Text="No mods match" />
+        <TextBlock Classes="h2" Text="No mods in this room" />
         <Button Content="Clear search" Command="{Binding ClearSearchCommand}" />
       </StackPanel>
       <StackPanel Grid.Row="4" IsVisible="{Binding NoMods}" Margin="8,60" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Top">
-        <TextBlock Classes="h2" Text="No mods yet" />
+        <TextBlock Classes="h2" Text="This basement is empty" />
         <TextBlock Text="Subscribe to a mod on the Steam Workshop, then start Isaac once." TextWrapping="Wrap" />
       </StackPanel>
     </Grid>

@@ -5,7 +5,9 @@
   </picture>
 </p>
 
-Basement Keeper is a mod manager for The Binding of Isaac: Repentance+ on Windows. It sorts your load order, names the mods that broke in your last run, and backs up your saves. You can use it with or without REPENTOGON.
+Isaac has enough problems down there without your mods adding to them.
+
+Basement Keeper is a mod manager for The Binding of Isaac: Repentance+ on Windows. It sorts your load order and names the mods that broke in your last run. It also backs up your saves before you go down, with or without REPENTOGON.
 
 ![The Mods page](docs/screenshots/mods.png)
 
@@ -21,11 +23,11 @@ The installer isn't signed, because a certificate costs money. Windows may warn 
 
 When the app opens, it checks for a new version and tells you if there is one. It only downloads it when you click. You can turn the check off in Settings.
 
-## What it does
+## What's in the basement
 
 Turn mods on and off with one click, and save a set of them as a profile. "Sort for me" uses community rules and shows you the new order before it saves anything. You can also drag mods yourself.
 
-The Diagnose page reads Isaac's log and names the mods with errors. If the log doesn't help, the crash finder turns off half your mods at a time until one is left. Nothing stays off unless you say so.
+The Diagnose page reads Isaac's log and names the mods with errors. If the log is no help, the crash finder turns off half your mods, you play, and you say if it broke again. It keeps halving until one suspect is left. Nothing stays off unless you say so.
 
 ![The Diagnose page](docs/screenshots/diagnose.png)
 
@@ -33,11 +35,11 @@ You can search the Steam Workshop and subscribe inside the app. It can also chec
 
 If you use REPENTOGON, Play starts Isaac through its official launcher, which stays in the background. The launcher's options are in the app too. The launcher is made by the [REPENTOGON team](https://github.com/TeamREPENTOGON/Launcher). It isn't part of this download, but the app can fetch it for you.
 
-The app copies your saves each time you press Play, and you can put a copy back. If you have an unfinished run and your mods have changed since, the app warns you first, because Isaac can delete a run it can't load.
+Every time you press Play, the app copies your saves. Treat the copies as extra lives and put one back when something eats your progress. If you have an unfinished run and your mods have changed since, the app warns you first, because Isaac can delete a run it can't load.
 
 ![The warning about an unfinished run](docs/screenshots/run-warning.png)
 
-## Good to know
+## Before you jump down the trapdoor
 
 - This is an early version, built around one setup with 80 mods. Starting Isaac through REPENTOGON, subscribing and reinstalling a mod have been tried on a real game. Installing REPENTOGON from the app and restoring saves have only been tested on a made-up one.
 - Isaac loads mods by name. To change the order, the app puts numbers in front of the names in each mod's `metadata.xml`. "Restore original names" on the Backups page takes them out again.

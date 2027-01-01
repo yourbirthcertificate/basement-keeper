@@ -43,7 +43,7 @@
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Your load order put numbers in front of mod names. Restoring removes them, and the order with them." />
           </DockPanel>
         </Border>
-        <TextBlock Classes="h2" Text="No backups yet" IsVisible="{Binding NoBackups}" Margin="4,16" />
+        <TextBlock Classes="h2" Text="No extra lives yet" IsVisible="{Binding NoBackups}" Margin="4,16" />
         <ItemsControl ItemsSource="{Binding Backups}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:BackupRow">

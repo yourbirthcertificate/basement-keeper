@@ -63,7 +63,7 @@ public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObj
         var done = main.Try(() => before = main.Saves.Restore(paths, Account, row.Backup, onlyRun));
         Chosen = null;
         main.Refresh();
-        if (done) main.Notice = new Notice(onlyRun ? "Your unfinished run is back. Play with the same mods as then, or Isaac deletes it again." : $"Your saves are back as they were on {row.Title}.",
+        if (done) main.Notice = new Notice(onlyRun ? "Your unfinished run is back from the dead. Play with the same mods as then, or Isaac deletes it again." : $"Your saves are back as they were on {row.Title}.",
             before is null ? null : () => { main.Try(() => main.Saves.Restore(paths, Account, before, onlyRun: false)); main.Refresh(); });
     }
 
