@@ -7,3 +7,12 @@
 ## Waiting for the user
 
 P1 vanilla order, P2 file winner, P3 launcher, P4 name overwrite, P5 Steam, P6 Steam Cloud. See Task 1 of plan 1.
+
+## Workshop and launcher (1 January 2027)
+
+- Steam's own library answers Workshop searches, subscribing and required items without an API key. It counts Isaac as running while connected, so a second process (`BasementKeeper.App.exe --steam`) does it and closes after 30 idle seconds and before Play.
+- Facepunch.Steamworks 2.3.3 (MIT) doesn't offer required items, so `SteamWorker` calls `steam_api64.dll` directly. The interface names there (`SteamUGC_v014`, `SteamUtils_v009`) belong to that package version. Check them when updating it.
+- Valve's terms for handing out `steam_api64.dll` need checking before a public release.
+- The REPENTOGON launcher writes `repentogon_launcher.ini` when it closes, and REPENTOGON writes its `options.ini` too, so neither may be changed while its program runs.
+- There is no launcher switch for "repair" alone. `--force-repentogon-update` downloads and installs everything again.
+- Steam has no "recently updated" search, so the third sort is "Popular this month".

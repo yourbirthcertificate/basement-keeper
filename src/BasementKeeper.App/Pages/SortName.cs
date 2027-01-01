@@ -14,6 +14,7 @@ public sealed class SortName : IValueConverter
         OnSort.WarningsFirst => "Warnings first",
         OffSort.Newest => "Newest first",
         WorkshopSort.Popular => "Most popular",
+        WorkshopSort.Best => "Best match",
         WorkshopSort.Trending => "Popular this month",
         WorkshopSort.Newest => "Newest",
         _ => "Name",

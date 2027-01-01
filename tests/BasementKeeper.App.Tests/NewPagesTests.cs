@@ -1,3 +1,5 @@
+using Avalonia.Headless.XUnit;
+using BasementKeeper.App.Controls;
 using BasementKeeper.App.ViewModels;
 using BasementKeeper.Core;
 
@@ -21,7 +23,13 @@ public sealed class WorkshopPageTests : IDisposable
         vm.WorkshopPage.Query = " berry ";
         await vm.WorkshopPage.SearchCommand.ExecuteAsync(null);
         Assert.Equal(["Berry"], Titles(vm));
-        vm.WorkshopPage.Sort = WorkshopSort.Newest;
+        Assert.Equal((2, "berry|Best|1"), (app.Steam.Asked.Count, app.Steam.Asked[^1]));   // words are ranked by how well they match
+        vm.WorkshopPage.Sort = WorkshopSort.Popular;
+        Assert.Equal("berry|Popular|1", app.Steam.Asked[^1]);   // unless chosen otherwise
+        vm.WorkshopPage.Sort = WorkshopSort.Best; vm.WorkshopPage.Query = "";
+        await vm.WorkshopPage.SearchCommand.ExecuteAsync(null);
+        Assert.Equal((WorkshopSort.Popular, "|Popular|1"), (vm.WorkshopPage.Sort, app.Steam.Asked[^1]));
+        vm.WorkshopPage.Query = "berry"; vm.WorkshopPage.Sort = WorkshopSort.Newest;
         Assert.Equal("berry|Newest|1", app.Steam.Asked[^1]);
         vm.WorkshopPage.Query = "zzz";
         await vm.WorkshopPage.SearchCommand.ExecuteAsync(null);
@@ -285,5 +293,17 @@ public sealed class CrashAndCauseTests : IDisposable
         await vm.ModsPage.CheckSteamCommand.ExecuteAsync(null);
         vm.Refresh();
         Assert.Equal("Possible cause: it needs Lib, which is off.", vm.DiagnosePage.Findings[0].Cause);
+    }
+}
+
+public class PictureTests
+{
+    [AvaloniaFact]
+    public void Animated_gifs_show_their_first_frame()
+    {
+        var gif = Convert.FromBase64String("R0lGODlhBAAEAPEAAAAAAP8AAAD/AAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAABAAEAAACDQzDMAzDMAzDMAzDMAUAIfkEAAoAAAAsAAAAAAQABAAAAg0URVEURVEURVEURVEFADs=");
+        using var picture = ModThumb.Decode(new MemoryStream(gif), 2);
+        Assert.NotNull(picture);
+        Assert.Null(ModThumb.Decode(new MemoryStream([1, 2, 3]), 2));
     }
 }

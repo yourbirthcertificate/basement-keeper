@@ -1,5 +1,6 @@
 namespace BasementKeeper.Core;
 
+/// <param name="Title">Empty if it is no longer on Steam.</param>
 public sealed record RequiredItem(string Id, string Title);
 public sealed record RequirementEntry(IReadOnlyList<RequiredItem> Items, DateTimeOffset Checked);
 

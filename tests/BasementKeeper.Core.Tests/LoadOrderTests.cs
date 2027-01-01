@@ -217,6 +217,15 @@ public sealed class ModChecksTests : IDisposable
     }
 
     [Fact]
+    public void Something_removed_from_Steam_cannot_be_missing()
+    {
+        game.AddMod("a", "A", "1"); steam["a"] = [new("9", "")];
+        Assert.Empty(Issues("a"));
+        game.AddMod("old", "Old lib", "9", enabled: false);   // but it still counts for those who have it
+        Assert.Equal("It needs Old lib, which is off.", Assert.Single(Issues("a")).Text);
+    }
+
+    [Fact]
     public void Repentogon_requirement_follows_the_launch_mode()
     {
         game.AddMod("a"); steam["a"] = [new(SteamRequirements.RepentogonId, "REPENTOGON: x")];

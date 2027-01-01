@@ -50,6 +50,7 @@ internal static partial class SteamWorker
                     WorkshopSort.Trending => Query.Items.RankedByTrend().WithTrendDays(30),
                     _ => Query.Items.RankedByTotalUniqueSubscriptions(),
                 };
+                if (request is { Text.Length: > 0, Sort: WorkshopSort.Best }) query = Query.Items.RankedByTextSearch();
                 if (request.Text.Length > 0) query = query.WhereSearchText(request.Text);
                 if (await query.GetPageAsync(request.Page) is not { } page) return new("Steam didn't answer. Try again.");
                 return new(Found: new WorkshopPage([.. page.Entries.Select(i => new WorkshopItem(i.Id.ToString(), i.Title, i.PreviewImageUrl, i.IsSubscribed, i.VotesUp))], page.TotalCount));
@@ -62,7 +63,7 @@ internal static partial class SteamWorker
                 foreach (var part in needs.Values.SelectMany(n => n).Distinct().Chunk(50))
                     if (await Query.Items.WithFileId([.. part.Select(id => (Steamworks.Data.PublishedFileId)id)]).GetPageAsync(1) is { } found)
                         foreach (var entry in found.Entries) titles[entry.Id] = entry.Title;
-                return new(Needs: needs.ToDictionary(n => n.Key.ToString(), n => n.Value.Select(id => new RequiredItem(id.ToString(), titles.GetValueOrDefault(id) is { Length: > 0 } title ? title : $"Workshop item {id}")).ToArray()));
+                return new(Needs: needs.ToDictionary(n => n.Key.ToString(), n => n.Value.Select(id => new RequiredItem(id.ToString(), titles.GetValueOrDefault(id, ""))).ToArray()));
             default: return new("Unknown request.");
         }
     }

@@ -33,7 +33,7 @@ public sealed partial class ModChecks(CommunityRules rules, Func<Mod, IReadOnlyL
             var have = installed.Where(m => rules.Covers(m.WorkshopId, id)).OrderByDescending(m => m.Enabled).FirstOrDefault();
             return new Requirement(id, have?.DisplayName ?? ModScanner.CleanName(titles.GetValueOrDefault(id, $"Workshop item {id}")),
                 have is null ? RequirementState.Missing : have.Enabled ? RequirementState.On : RequirementState.Off, have);
-        })];
+        }).Where(r => r.State != RequirementState.Missing || titles.GetValueOrDefault(r.Id) != "")];   // nobody can install what Steam no longer has
     }
 
     /// <summary>What is wrong with the mods that are on, by folder, worst first.</summary>

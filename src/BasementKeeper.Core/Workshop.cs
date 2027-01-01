@@ -1,6 +1,6 @@
 namespace BasementKeeper.Core;
 
-public enum WorkshopSort { Popular, Trending, Newest }
+public enum WorkshopSort { Popular, Best, Trending, Newest }
 
 public sealed record WorkshopItem(string Id, string Title, string? PreviewUrl, bool Subscribed, long Likes);
 public sealed record WorkshopPage(IReadOnlyList<WorkshopItem> Items, int Total);

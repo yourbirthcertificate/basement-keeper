@@ -25,7 +25,7 @@ public sealed partial class WorkshopViewModel(MainViewModel main) : ObservableOb
 {
     private string shownText = "";
     private int page, run;
-    private bool opened;
+    private bool opened, choosing;
 
     public ObservableCollection<WorkshopCard> Cards { get; } = [];
     public IReadOnlyList<WorkshopSort> Sorts { get; } = Enum.GetValues<WorkshopSort>();
@@ -36,7 +36,7 @@ public sealed partial class WorkshopViewModel(MainViewModel main) : ObservableOb
     /// <summary>Why there is nothing to see.</summary>
     [ObservableProperty] public partial string? Message { get; private set; }
 
-    partial void OnSortChanged(WorkshopSort value) => SearchCommand.Execute(null);
+    partial void OnSortChanged(WorkshopSort value) { if (!choosing) _ = Start(); }
 
     internal void Opened()
     {
@@ -47,6 +47,17 @@ public sealed partial class WorkshopViewModel(MainViewModel main) : ObservableOb
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task Search()
+    {
+        // Words are best ranked by how well they match, and without words nothing can match.
+        var (had, has) = (shownText.Length > 0, Query.Trim().Length > 0);
+        choosing = true;
+        if (has && !had && Sort == WorkshopSort.Popular) Sort = WorkshopSort.Best;
+        else if (!has && Sort == WorkshopSort.Best) Sort = WorkshopSort.Popular;
+        choosing = false;
+        return Start();
+    }
+
+    private Task Start()
     {
         opened = true;
         shownText = Query.Trim();

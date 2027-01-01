@@ -13,7 +13,8 @@ public class ModThumb : Border
     public static readonly StyledProperty<string?> PathProperty = AvaloniaProperty.Register<ModThumb, string?>(nameof(Path));
     public static readonly StyledProperty<string?> LetterProperty = AvaloniaProperty.Register<ModThumb, string?>(nameof(Letter));
     private const int MaxPixels = 160, MaxDownloaded = 360;
-    private static readonly HttpClient Pictures = new() { Timeout = TimeSpan.FromSeconds(20), MaxResponseContentBufferSize = 8 << 20 };
+    private static readonly HttpClient Pictures = new() { Timeout = TimeSpan.FromSeconds(20), MaxResponseContentBufferSize = 16 << 20 };
+    private static readonly SemaphoreSlim Downloads = new(6, 6);   // so the top of the page comes first
     private readonly Image image = new() { Stretch = Stretch.UniformToFill };
     private readonly TextBlock letter = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
@@ -45,17 +46,21 @@ public class ModThumb : Border
 
     private static async Task<Bitmap?> Download(string address)
     {
-        try { return Bitmap.DecodeToWidth(new MemoryStream(await Pictures.GetByteArrayAsync(address)), MaxDownloaded); }
-        catch (Exception) { return null; }
+        await Downloads.WaitAsync();
+        try { return Decode(new MemoryStream(await Pictures.GetByteArrayAsync(address)), MaxDownloaded); }
+        catch (Exception) { return null; }   // a missing picture is never worth an error
+        finally { Downloads.Release(); }
     }
 
     private static Bitmap? Decode(string path)
     {
-        try
-        {
-            using var file = File.OpenRead(path);
-            return Bitmap.DecodeToWidth(file, MaxPixels);
-        }
-        catch (Exception) { return null; }   // a broken picture is never worth an error
+        try { using var file = File.OpenRead(path); return Decode(file, MaxPixels); }
+        catch (Exception) { return null; }
+    }
+
+    internal static Bitmap? Decode(Stream data, int width)
+    {
+        try { return Bitmap.DecodeToWidth(data, width); }
+        catch (Exception) { return null; }
     }
 }
