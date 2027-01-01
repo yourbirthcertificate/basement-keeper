@@ -1,0 +1,58 @@
+using BasementKeeper.Core;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace BasementKeeper.App.ViewModels;
+
+public sealed record BackupRow(SaveBackup Backup)
+{
+    public bool Manual => Backup.Manual;
+    public string Title => Words.Time(Backup.When);
+    public string Detail => $"{(Manual ? "Made by you" : "Made before playing")}, {Backup.FileCount} {(Backup.FileCount == 1 ? "file" : "files")}";
+}
+
+public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObject
+{
+    public IReadOnlyList<BackupRow> Backups { get; private set; } = [];
+    public bool NoBackups => Backups.Count == 0;
+    public IReadOnlyList<string> Accounts { get; private set; } = [];
+    public bool SeveralAccounts => Accounts.Count > 1;
+    public bool NeedsAccount => SeveralAccounts && Account is null;
+
+    public string? Account
+    {
+        get => Accounts.Count == 1 ? Accounts[0] : Accounts.FirstOrDefault(a => a == main.Settings.SteamAccountId);
+        set
+        {
+            if (value is null || value == Account) return;
+            main.Remember(s => s with { SteamAccountId = value });
+            OnPropertyChanged("");
+        }
+    }
+
+    internal void Update()
+    {
+        Backups = [.. main.Saves.All().Select(b => new BackupRow(b))];
+        var found = main.Paths is null ? [] : main.Saves.FindAccounts(main.Paths);
+        if (!found.SequenceEqual(Accounts)) Accounts = found;
+        OnPropertyChanged("");
+    }
+
+    [RelayCommand]
+    private void BackUpNow()
+    {
+        if (main.Paths is not { } paths) return;
+        if (NeedsAccount) { main.Notice = new Notice("Choose your Steam account first."); return; }
+        SaveBackup? made = null;
+        if (!main.Try(() => made = main.Saves.Create(paths, Account, manual: true))) return;
+        Update();
+        main.Notice = new Notice(made is null ? "No Isaac saves were found." : "Saves backed up.");
+    }
+
+    [RelayCommand]
+    private void OpenFolder() => main.Try(() =>
+    {
+        Directory.CreateDirectory(main.Saves.Folder);
+        main.Services.Dialogs.Open(main.Saves.Folder);
+    });
+}

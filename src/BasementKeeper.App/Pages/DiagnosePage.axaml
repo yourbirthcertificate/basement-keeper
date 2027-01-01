@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:BasementKeeper.App.Controls"
+             xmlns:vm="using:BasementKeeper.App.ViewModels"
+             x:Class="BasementKeeper.App.Pages.DiagnosePage"
+             x:DataType="vm:DiagnoseViewModel">
+  <Grid RowDefinitions="Auto,*" RowSpacing="14">
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Content="Copy a report" Command="{Binding CopyReportCommand}" IsVisible="{Binding HasLog}" VerticalAlignment="Center" />
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock Classes="h1" Text="Diagnose" />
+        <TextBlock Classes="soft" Text="{Binding Summary}" VerticalAlignment="Bottom" Margin="0,0,0,6" TextWrapping="Wrap" />
+      </StackPanel>
+    </DockPanel>
+    <ScrollViewer Grid.Row="1">
+      <StackPanel Margin="0,0,14,60">
+        <StackPanel IsVisible="{Binding AllClear}" Margin="4,16" Spacing="6">
+          <TextBlock Classes="h2" Text="Nothing to fix" />
+          <TextBlock Text="The log of your last run has no errors from mods that are on." TextWrapping="Wrap" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Findings}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FindingRow">
+              <Border BorderBrush="{DynamicResource Ink}" BorderThickness="0,0,0,2" Padding="4,16">
+                <Grid ColumnDefinitions="52,*,Auto" ColumnSpacing="16">
+                  <c:ModThumb Classes="thumb" Width="52" Height="52" VerticalAlignment="Top" Path="{Binding ThumbnailPath}" Letter="{Binding Letter}" />
+                  <StackPanel Grid.Column="1" Spacing="5" MaxWidth="680" HorizontalAlignment="Left">
+                    <TextBlock Classes="h2" Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock FontWeight="Bold" Text="{Binding Headline}" />
+                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+                    <TextBlock Classes="soft" Text="{Binding Evidence}" TextWrapping="Wrap" />
+                    <Border Background="{DynamicResource PaperField}" Padding="10,8" Margin="0,4,0,0">
+                      <SelectableTextBlock Text="{Binding LogLine}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Line from the log" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="7" Width="110">
+                    <Button Classes="red wide" Content="Turn off" IsVisible="{Binding CanTurnOff}"
+                            Command="{Binding $parent[UserControl].((vm:DiagnoseViewModel)DataContext).TurnOffCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="quiet wide" Content="Ignore"
+                            Command="{Binding $parent[UserControl].((vm:DiagnoseViewModel)DataContext).IgnoreCommand}" CommandParameter="{Binding}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

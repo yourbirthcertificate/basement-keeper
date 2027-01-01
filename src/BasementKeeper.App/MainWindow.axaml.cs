@@ -1,25 +1,50 @@
+using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using BasementKeeper.App.Controls;
+using BasementKeeper.App.ViewModels;
 
 namespace BasementKeeper.App;
 
-// Temporary: shows every control and style until the real pages exist.
 public partial class MainWindow : Window
 {
+    private readonly DispatcherTimer gameCheck = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer noticeTime = new() { Interval = TimeSpan.FromSeconds(8) };
+    private MainViewModel? model;
+
     public MainWindow()
     {
         InitializeComponent();
-        Rooms.SelectedKey = "mods";
-        Rooms.ItemsSource = new RoomItem[]
+        gameCheck.Tick += (_, _) => model?.CheckGame();
+        noticeTime.Tick += (_, _) => { noticeTime.Stop(); if (model is not null) model.Notice = null; };
+        Opened += (_, _) => gameCheck.Start();
+        Closed += (_, _) => { gameCheck.Stop(); noticeTime.Stop(); };
+        Activated += (_, _) => model?.Refresh();   // Steam may have added or updated mods meanwhile
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (model is not null) model.PropertyChanged -= ModelChanged;
+        model = DataContext as MainViewModel;
+        if (model is null) return;
+        model.PropertyChanged += ModelChanged;
+        ShowRooms();
+    }
+
+    private void ModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.ProblemCount)) ShowRooms();
+        if (e.PropertyName == nameof(MainViewModel.Notice)) { noticeTime.Stop(); if (model!.Notice is not null) noticeTime.Start(); }
+    }
+
+    private void ShowRooms()
+    {
+        Nav.ItemsSource = new RoomItem[]
         {
             new("mods", "Mods", Icons.Mods, 0),
-            new("order", "Load order", Icons.Order, 0),
-            new("workshop", "Workshop", Icons.Workshop, 0),
-            new("diagnose", "Diagnose", Icons.Diagnose, 2),
-            new("changed", "What changed", Icons.Changed, 0),
-            new("conflicts", "Conflicts", Icons.Conflicts, 14),
+            new("diagnose", "Diagnose", Icons.Diagnose, model!.ProblemCount),
             new("backups", "Backups", Icons.Backups, 0),
-            new("repentogon", "REPENTOGON", Icons.Repentogon, 0),
         };
     }
 }

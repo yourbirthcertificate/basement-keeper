@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:BasementKeeper.App.Controls;assembly=BasementKeeper.App"
+        x:Class="BasementKeeper.App.Tests.GalleryWindow"
+        Title="Basement Keeper" Width="1280" Height="800" MinWidth="1024" MinHeight="700"
+        WindowStartupLocation="CenterScreen">
+  <Panel>
+    <c:WallBackground />
+    <Grid ColumnDefinitions="216,*">
+      <DockPanel Classes="wall" Margin="12,18,10,16" TextElement.Foreground="{DynamicResource OnWall}">
+        <TextBlock DockPanel.Dock="Top" Classes="h2" FontSize="25" Margin="6,0,0,8" Text="Basement Keeper" />
+        <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="6,8,6,0">
+          <TextBlock Text="Launch with" FontSize="13" />
+          <ComboBox SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Launch with">
+            <ComboBoxItem>REPENTOGON 2.0.0</ComboBoxItem>
+            <ComboBoxItem>Vanilla</ComboBoxItem>
+          </ComboBox>
+        </StackPanel>
+        <c:RoomNav Name="Rooms" AutomationProperties.Name="Pages" />
+      </DockPanel>
+
+      <c:PaperPanel Grid.Column="1" Seed="4" Margin="4,16,18,16" Padding="26,22,26,20">
+        <Grid ColumnDefinitions="*,270" ColumnSpacing="20" RowDefinitions="Auto,*" RowSpacing="14">
+          <StackPanel Grid.ColumnSpan="2" Spacing="2">
+            <TextBlock Classes="h1" Text="Mods" />
+            <TextBlock Classes="soft" Text="Gallery of every control. 41 of 52 on." />
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Spacing="14">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Content="Normal" />
+              <Button Classes="main" Content="Main" />
+              <Button Classes="red" Content="Red" />
+              <Button Classes="quiet" Content="Quiet" />
+              <Button Content="Disabled" IsEnabled="False" />
+              <Button Classes="main" Content="Disabled" IsEnabled="False" />
+              <Button Classes="red" Content="Disabled" IsEnabled="False" />
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <ToggleButton Classes="chip" IsChecked="True" Content="All" />
+              <ToggleButton Classes="chip" Content="On" />
+              <ToggleButton Classes="chip" Content="Off" />
+              <ToggleButton Classes="chip" Content="Disabled" IsEnabled="False" />
+              <Button Classes="chip" Content="Chip button" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="10">
+              <TextBox PlaceholderText="Find a mod" AutomationProperties.Name="Find a mod" />
+              <ComboBox Name="PaperBox" Grid.Column="1" SelectedIndex="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Profile">
+                <ComboBoxItem>Everything off</ComboBoxItem>
+                <ComboBoxItem>Daily run</ComboBoxItem>
+                <ComboBoxItem>Testing</ComboBoxItem>
+                <ComboBoxItem IsEnabled="False">Not available</ComboBoxItem>
+              </ComboBox>
+              <TextBox Grid.Row="1" Text="Disabled text" IsEnabled="False" AutomationProperties.Name="Disabled text" />
+              <ComboBox Grid.Row="1" Grid.Column="1" PlaceholderText="Nothing chosen" IsEnabled="False" HorizontalAlignment="Stretch" AutomationProperties.Name="Disabled list" />
+            </Grid>
+            <StackPanel>
+              <Border Height="2" Background="{DynamicResource Ink}" />
+              <StackPanel Orientation="Horizontal" Spacing="11" Margin="2,6">
+                <c:HeartSwitch IsChecked="True" Label="Better Basement" />
+                <TextBlock Text="Better Basement" FontWeight="Bold" VerticalAlignment="Center" />
+                <Border Classes="tag ok"><TextBlock Text="Ran fine" /></Border>
+              </StackPanel>
+              <Border Height="1" Background="{DynamicResource Line}" />
+              <StackPanel Orientation="Horizontal" Spacing="11" Margin="2,6">
+                <c:HeartSwitch Label="Odd Trinkets" />
+                <TextBlock Text="Odd Trinkets" VerticalAlignment="Center" />
+                <Border Classes="tag dim"><TextBlock Text="Off" /></Border>
+              </StackPanel>
+              <Border Height="1" Background="{DynamicResource Line}" />
+              <StackPanel Orientation="Horizontal" Spacing="11" Margin="2,6">
+                <c:HeartSwitch IsChecked="True" IsEnabled="False" Label="Broken Familiars" />
+                <TextBlock Text="Broken Familiars" FontWeight="Bold" VerticalAlignment="Center" />
+                <Border Classes="tag bad"><TextBlock Text="Error last run" /></Border>
+              </StackPanel>
+              <Border Height="1" Background="{DynamicResource Line}" />
+            </StackPanel>
+          </StackPanel>
+
+          <c:PaperPanel Grid.Row="1" Grid.Column="1" Seed="9" VerticalAlignment="Top" Height="340"
+                        Fill="{DynamicResource PaperLit}" EdgeThickness="2" Padding="18,16,10,14">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Classes="h2" Text="A scrolling note" Margin="0,0,0,8" />
+              <ScrollViewer>
+                <TextBlock TextWrapping="Wrap" LineHeight="22" Margin="0,0,10,0"
+                           Text="Smaller sheets use the lighter paper and a thinner edge. Names, errors and controls use Atkinson Hyperlegible, which keeps letters such as I, l and 1 easy to tell apart. Headings use Londrina Solid.&#x0a;&#x0a;This text is long enough to need a scroll bar, so its colours can be checked too. The thumb is soft ink on a faint track.&#x0a;&#x0a;Hearts are switches. A full red heart is on, and a dark hollow heart is off. The word is always written next to it." />
+              </ScrollViewer>
+            </DockPanel>
+          </c:PaperPanel>
+        </Grid>
+      </c:PaperPanel>
+    </Grid>
+  </Panel>
+</Window>

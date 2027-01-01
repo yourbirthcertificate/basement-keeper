@@ -58,6 +58,12 @@ public class HeartSwitch : ToggleButton
         }
     }
 
+    /// <summary>With a Command, the command decides. The heart then only follows IsChecked, so a refused change never shows.</summary>
+    protected override void Toggle()
+    {
+        if (Command is null) base.Toggle();
+    }
+
     protected override Size MeasureOverride(Size availableSize) => HitArea;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

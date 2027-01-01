@@ -33,7 +33,7 @@ public class LookTests
     [InlineData(1024, 700)]
     public void Gallery_renders(int width, int height)
     {
-        var window = new MainWindow { Width = width, Height = height };
+        var window = new GalleryWindow { Width = width, Height = height };
         window.Show();
         Assert.Equal(new Size(1024, 700), new Size(window.MinWidth, window.MinHeight));
         var frame = Shot.Save(window, $"gallery-{width}x{height}");
@@ -44,7 +44,7 @@ public class LookTests
     [AvaloniaFact]
     public void Open_dropdown_has_no_default_blue()
     {
-        var window = new MainWindow { Width = 1280, Height = 800 };
+        var window = new GalleryWindow { Width = 1280, Height = 800 };
         window.Show();
         var box = window.GetVisualDescendants().OfType<ComboBox>().First(b => b.IsEnabled && b.Name == "PaperBox");
         box.Focus(NavigationMethod.Tab);
@@ -55,7 +55,7 @@ public class LookTests
     [AvaloniaFact]
     public void Keyboard_focus_is_visible_without_default_blue()
     {
-        var window = new MainWindow { Width = 1280, Height = 800 };
+        var window = new GalleryWindow { Width = 1280, Height = 800 };
         window.Show();
         var before = Pixels(Shot.Save(window, "focus-none"));
         for (var i = 1; i <= 14; i++)
