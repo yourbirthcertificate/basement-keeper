@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BasementKeeper.Core/BasementKeeper.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BasementKeeper.Core.Tests/BasementKeeper.Core.Tests.csproj" />
+  </Folder>
+</Solution>
