@@ -15,6 +15,7 @@
     <ScrollViewer Grid.Row="1">
       <StackPanel Margin="0,0,14,60">
         <StackPanel IsVisible="{Binding AllClear}" Margin="4,16" Spacing="6">
+          <c:Doodle Kind="fly" Ink="{DynamicResource InkSoft}" Width="110" Height="110" HorizontalAlignment="Left" />
           <TextBlock Classes="h2" Text="Room clear" />
           <TextBlock Text="The log of your last run has no errors from mods that are on." TextWrapping="Wrap" />
         </StackPanel>

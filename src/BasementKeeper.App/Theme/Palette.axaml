@@ -27,6 +27,10 @@
   <SolidColorBrush x:Key="Line" Color="#8b7150" />
   <SolidColorBrush x:Key="Hover" Color="#24462814" />
 
+  <!-- Doodles: pencil on paper, chalk on the wall -->
+  <SolidColorBrush x:Key="Pencil" Color="#2625160f" />
+  <SolidColorBrush x:Key="Chalk" Color="#30ecdcb8" />
+
   <!-- Text on dark surfaces -->
   <SolidColorBrush x:Key="OnInk" Color="#f3e3c0" />
   <SolidColorBrush x:Key="OnBlood" Color="#fff1d9" />

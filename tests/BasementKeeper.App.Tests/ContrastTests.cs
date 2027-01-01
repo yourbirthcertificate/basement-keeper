@@ -39,6 +39,21 @@ public class ContrastTests
         });
     }
 
+    /// <summary>Doodles stay off the stains, but a page's text can run over them.</summary>
+    [AvaloniaTheory]
+    [InlineData("InkSoft")]
+    [InlineData("BloodText")]
+    [InlineData("SoulText")]
+    public void Text_stays_readable_on_a_doodle_line(string text)
+    {
+        static Color Of(string key) => ((ISolidColorBrush)Avalonia.Application.Current!.FindResource(key)!).Color;
+        var (paper, pencil, c) = (Of("Paper"), Of("Pencil"), Of(text));
+        byte Over(byte under, byte over) => (byte)(under + (over - under) * pencil.A / 255);
+        var line = Luminance(Over(paper.R, pencil.R), Over(paper.G, pencil.G), Over(paper.B, pencil.B));
+        var ratio = (line + 0.05) / (Luminance(c.R, c.G, c.B) + 0.05);
+        Assert.True(ratio >= 4.5, $"{text}: {ratio:0.00}");
+    }
+
     /// <summary>The luminance of the darkest 12 by 12 patch inside the padding. The median of each patch ignores the paper fibres.</summary>
     static double Darkest(Avalonia.Media.Imaging.WriteableBitmap frame, int across, int down)
     {
