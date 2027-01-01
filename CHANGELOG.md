@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- Somebody has been scribbling on the pages and the basement wall.
+- The stains on the paper look like spills now.
+- Small text is darker, so it's easier to read on the stained parts.
+
 ## 0.3.1
 
 - Empty pages and a few messages sound more like the basement now.
