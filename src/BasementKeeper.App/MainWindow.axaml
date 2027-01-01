@@ -17,14 +17,16 @@
         <Button Name="PlayButton" Classes="red play" Content="Play" Command="{Binding PlayCommand}"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="{Binding !NeedsGame}" />
         <TextBlock Foreground="{DynamicResource OnWall}" Text="Launch with" FontSize="13" />
-        <ComboBox ItemsSource="{Binding LaunchModes}" SelectedItem="{Binding LaunchMode}" HorizontalAlignment="Stretch"
+        <c:ChoiceBox ItemsSource="{Binding LaunchModes}" SelectedItem="{Binding LaunchMode}" HorizontalAlignment="Stretch"
                   AutomationProperties.Name="Launch with">
-          <ComboBox.ItemTemplate>
+          <c:ChoiceBox.ItemTemplate>
             <DataTemplate x:DataType="core:LaunchMode">
               <TextBlock Text="{Binding Converter={x:Static p:LaunchModeName.Instance}}" />
             </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
+          </c:ChoiceBox.ItemTemplate>
+        </c:ChoiceBox>
+        <Button Name="ChangeGameButton" Classes="quiet" Content="Change game folder" FontSize="13" Foreground="{DynamicResource OnWall}"
+                HorizontalAlignment="Left" Margin="-6,0,0,-6" Command="{Binding ChooseGameCommand}" IsVisible="{Binding !NeedsGame}" />
       </StackPanel>
       <c:RoomNav Name="Nav" SelectedKey="{Binding CurrentPage, Mode=TwoWay}" AutomationProperties.Name="Pages" />
     </DockPanel>

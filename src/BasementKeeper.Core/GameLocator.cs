@@ -26,9 +26,15 @@ public static partial class GameLocator
             .FirstOrDefault(paths => paths is not null);
     }
 
-    public static GamePaths? FromGameDir(string gameDir, string? steamDir, string documentsDir) =>
-        File.Exists(Path.Combine(gameDir, "isaac-ng.exe"))
-            ? new GamePaths(gameDir, Path.Combine(gameDir, "mods"),
-                Path.Combine(documentsDir, "My Games", "Binding of Isaac Repentance+"), steamDir)
+    public static GamePaths? FromGameDir(string gameDir, string? steamDir, string documentsDir)
+    {
+        gameDir = Path.TrimEndingDirectorySeparator(gameDir);
+        // REPENTOGON keeps its own copy of isaac-ng.exe in a folder inside the game's.
+        if (Path.GetFileName(gameDir).Equals("Repentogon", StringComparison.OrdinalIgnoreCase) && Path.GetDirectoryName(gameDir) is { } parent && HasGame(parent)) gameDir = parent;
+        return HasGame(gameDir)
+            ? new GamePaths(gameDir, Path.Combine(gameDir, "mods"), Path.Combine(documentsDir, "My Games", "Binding of Isaac Repentance+"), steamDir)
             : null;
+    }
+
+    private static bool HasGame(string dir) => File.Exists(Path.Combine(dir, "isaac-ng.exe"));
 }

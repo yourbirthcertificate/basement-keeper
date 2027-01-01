@@ -223,4 +223,37 @@ public sealed class WindowTests : IDisposable
             }
         }
     }
+
+    [AvaloniaFact]
+    public void Only_a_choice_from_the_open_list_switches_profile()
+    {
+        app.Game.AddMod("a"); app.Game.AddMod("b");
+        var (window, vm) = Show();
+        vm.ModsPage.NewProfileName = "1 both"; vm.ModsPage.SaveAsNewCommand.Execute(null);
+        vm.ModsPage.Visible[0].Enabled = false;
+        vm.ModsPage.NewProfileName = "2 only b"; vm.ModsPage.SaveAsNewCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var box = window.GetVisualDescendants().OfType<ComboBox>().Single(b => b.Name == "ProfileBox");
+        box.Focus(NavigationMethod.Tab);
+        window.MouseWheel(box.TranslatePoint(new Point(20, 10), window)!.Value, new Vector(0, 1));
+        window.KeyTextInput("1");
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(app.Game.Mod("a").Enabled);
+        Assert.Equal("2 only b", box.SelectedItem);
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.False(app.Game.Mod("a").Enabled);
+        Assert.True(box.IsDropDownOpen);
+        Press(window, PhysicalKey.ArrowUp);
+        Press(window, PhysicalKey.Enter);
+        Assert.True(app.Game.Mod("a").Enabled);
+        Assert.Equal("1 both", box.SelectedItem);
+    }
+
+    [AvaloniaFact]
+    public void Game_folder_can_be_changed_later()
+    {
+        var (window, _) = Show();
+        Click(window, All<Button>(window).Single(b => b.Name == "ChangeGameButton"));
+        Assert.Equal(1, app.Dialogs.Asked);
+    }
 }

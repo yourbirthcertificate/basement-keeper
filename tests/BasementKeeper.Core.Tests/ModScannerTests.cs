@@ -74,4 +74,20 @@ public class ModScannerTests
     [InlineData("Lazy MattPack [RGON]", "Lazy MattPack [RGON]")]
     [InlineData("!!!", "!!!")]
     public void CleanName(string name, string expected) => Assert.Equal(expected, ModScanner.CleanName(name));
+
+    [Fact]
+    public void Scan_survives_a_folder_it_cannot_open()
+    {
+        using var game = new FakeGame();
+        game.AddMod("good");
+        var gone = Directory.CreateDirectory(Path.Combine(game.Root, "gone")).FullName;
+        var link = Path.Combine(game.Paths.ModsDir, "linked");
+        using (var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd", ["/c", "mklink", "/J", link, gone]) { CreateNoWindow = true, RedirectStandardOutput = true })!) mklink.WaitForExit();
+        Directory.Delete(gone);
+        var mods = game.Scan();
+        Assert.Equal(["good", "linked"], mods.Select(m => m.Folder));
+        Assert.NotNull(mods[1].Problem);
+        Directory.CreateDirectory(gone);   // a broken link can't be deleted
+        Directory.Delete(link);
+    }
 }

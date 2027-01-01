@@ -9,12 +9,14 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private const string LauncherName = "REPENTOGONLauncher.exe";
     private readonly SettingsStore settingsStore;
+    private readonly bool settingsReadable;
 
     public MainViewModel(AppServices services)
     {
         Services = services;
         settingsStore = new SettingsStore(services.DataDir);
-        Settings = settingsStore.Load();
+        Settings = new Settings();
+        settingsReadable = Try(() => Settings = settingsStore.Load());
         LaunchMode = Settings.Mode;
         var guard = new WriteGuard(services.Process);
         Toggler = new ModToggler(guard);
@@ -23,9 +25,10 @@ public sealed partial class MainViewModel : ObservableObject
         ModsPage = new ModsViewModel(this);
         DiagnosePage = new DiagnoseViewModel(this);
         BackupsPage = new BackupsViewModel(this);
-        Paths = (Settings.GameDir is { } dir ? services.Locate(dir) : null) ?? services.Locate(null);
+        Try(() => Paths = (Settings.GameDir is { } dir ? services.Locate(dir) : null) ?? services.Locate(null));
         IsGameRunning = services.Process.IsRunning();
         Refresh();
+        if (!settingsReadable) Notice = new Notice("Your settings can't be read right now. Changes to them won't be kept until you restart the app.");
     }
 
     internal AppServices Services { get; }
@@ -36,6 +39,7 @@ public sealed partial class MainViewModel : ObservableObject
     internal GamePaths? Paths { get; private set; }
     internal IReadOnlyList<Mod> Mods { get; private set; } = [];
     internal LogReport? Report { get; private set; }
+    internal bool LogIsLocked { get; private set; }
     /// <summary>Failures of mods that are still on and not ignored.</summary>
     internal IReadOnlyList<Finding> Problems { get; private set; } = [];
 
@@ -61,13 +65,22 @@ public sealed partial class MainViewModel : ObservableObject
     public void Refresh() => Try(() =>
     {
         Mods = Paths is null ? [] : ModScanner.Scan(Paths.ModsDir);
-        Report = Paths is null ? null : LogReader.Read(Path.Combine(Paths.DocsDir, "log.txt"), Mods);
+        ReadLog();
         Problems = [.. Report?.Findings.Where(f => f.Mod is not { Enabled: false } && !Ignored.IsIgnored(Report.Started, f)) ?? []];
         ProblemCount = Problems.Count;
         ModsPage.Update();
         DiagnosePage.Update();
         BackupsPage.Update();
     });
+
+    private void ReadLog()
+    {
+        (Report, LogIsLocked) = (null, false);
+        try { if (Paths is not null) Report = LogReader.Read(Path.Combine(Paths.DocsDir, "log.txt"), Mods); }
+        catch (Exception e) when (IsExpected(e)) { LogIsLocked = true; }
+    }
+
+    partial void OnCurrentPageChanged(string value) => ModsPage.ForgetSwitched();
 
     /// <summary>Called on a timer, so the log is read again as soon as Isaac closes.</summary>
     public void CheckGame()
@@ -91,15 +104,15 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task ChooseGame()
     {
-        if (await Services.Dialogs.PickFolder("Choose the folder that has isaac-ng.exe in it") is not { } dir) return;
+        if (await Ask(d => d.PickFolder("Choose the folder that has isaac-ng.exe in it")) is not { } dir) return;
         if (Services.Locate(dir) is not { } paths)
         {
             Notice = new Notice("That folder has no isaac-ng.exe in it. Choose The Binding of Isaac Rebirth folder.");
             return;
         }
         Paths = paths;
-        Notice = null;
-        Remember(s => s with { GameDir = dir });
+        Notice = new Notice($"Using {paths.GameDir}");
+        Remember(s => s with { GameDir = paths.GameDir });
         OnPropertyChanged(nameof(NeedsGame));
         Refresh();
     }
@@ -113,7 +126,7 @@ public sealed partial class MainViewModel : ObservableObject
         var plan = GameLauncher.Plan(Paths, LaunchMode, Settings.LauncherPath);
         if (plan.Problem is not null)
         {
-            if (await Services.Dialogs.PickProgram(plan.Problem) is not { } launcher) return;
+            if (await Ask(d => d.PickProgram(plan.Problem)) is not { } launcher) return;
             if (!Path.GetFileName(launcher).Equals(LauncherName, StringComparison.OrdinalIgnoreCase))
             {
                 Notice = new Notice($"That isn't {LauncherName}.");
@@ -133,9 +146,9 @@ public sealed partial class MainViewModel : ObservableObject
         var account = BackupsPage.Account;
         try
         {
-            await Task.Run(() => Saves.Create(paths, account, manual: false));
+            var made = await Task.Run(() => Saves.Create(paths, account, manual: false));
             BackupsPage.Update();
-            return null;
+            return made is { HasMainSaves: true } ? null : "Starting Isaac. Your main saves were not found, so they weren't backed up.";
         }
         catch (Exception e) when (IsExpected(e)) { return $"Starting Isaac. Your saves could not be backed up: {e.Message}"; }
     }
@@ -151,7 +164,13 @@ public sealed partial class MainViewModel : ObservableObject
     internal void Remember(Func<Settings, Settings> change)
     {
         Settings = change(Settings);
-        Try(() => settingsStore.Save(Settings));
+        if (settingsReadable) Try(() => settingsStore.Save(Settings));
+    }
+
+    private async Task<string?> Ask(Func<IDialogs, Task<string?>> question)
+    {
+        try { return await question(Services.Dialogs); }
+        catch (Exception e) { Notice = new Notice($"Windows couldn't open the file window: {e.Message}"); return null; }
     }
 
     /// <summary>Runs something that touches files. Shows the reason and returns false if it fails.</summary>

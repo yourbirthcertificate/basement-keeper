@@ -30,7 +30,13 @@ public sealed class ModToggler(WriteGuard guard)
         }
         catch
         {
-            foreach (var step in undo) step();
+            var failed = 0;
+            foreach (var step in undo)
+            {
+                try { step(); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { failed++; }
+            }
+            if (failed > 0) throw new IOException($"That didn't work, and {failed} of the mods already changed couldn't be put back. Check the list before you play.");
             throw;
         }
     }

@@ -9,7 +9,10 @@ public sealed class ProfileStore(string dataDir, ModToggler toggler)
 {
     private readonly string file = Path.Combine(dataDir, "profiles.json");
 
-    public IReadOnlyList<Profile> All() => JsonFile.Load<List<Profile>>(file, []);
+    /// <summary>Where a damaged profiles file was moved to, if that happened.</summary>
+    public string? DamagedCopy { get; private set; }
+
+    public IReadOnlyList<Profile> All() => JsonFile.Load<List<Profile>>(file, [], copy => DamagedCopy = copy);
 
     public void Save(Profile profile)
     {

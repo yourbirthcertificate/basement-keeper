@@ -47,12 +47,16 @@ public static partial class ModScanner
             problem = e is FileNotFoundException ? "This mod has no metadata.xml." : "This mod's metadata.xml can't be read.";
         }
 
+        string? thumbnail = null;
+        try { thumbnail = Directory.EnumerateFiles(dir).Where(f => Thumbnail().IsMatch(Path.GetFileName(f))).Order().FirstOrDefault(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = "This mod's folder can't be opened."; }
+
         string? Text(string element) => meta?.Element(element)?.Value is { } v && !string.IsNullOrWhiteSpace(v) ? v : null;
         var name = Text("name") ?? folder;
         return new Mod(folder, dir, name, CleanName(name), Text("id")?.Trim(), Text("version")?.Trim() ?? "",
             Text("description")?.Trim() ?? "",
             [.. meta?.Elements("tag").Select(t => (string?)t.Attribute("id")).OfType<string>() ?? []],
             !File.Exists(Path.Combine(dir, DisableFile)), File.Exists(Path.Combine(dir, "main.lua")),
-            Directory.EnumerateFiles(dir).Where(f => Thumbnail().IsMatch(Path.GetFileName(f))).Order().FirstOrDefault(), problem);
+            thumbnail, problem);
     }
 }

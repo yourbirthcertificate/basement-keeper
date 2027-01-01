@@ -56,6 +56,29 @@ public sealed class ModTogglerTests : IDisposable
         Assert.True(game.Mod("a").Enabled);
         Assert.False(game.Mod("b").Enabled);
     }
+
+    [Fact]
+    public void Undo_goes_on_when_one_step_fails()
+    {
+        using var game = new FakeGame();
+        foreach (var f in new[] { "a", "b", "c" }) game.AddMod(f);
+        game.AddMod("d", enabled: false);
+        var mods = game.Scan().ToDictionary(m => m.Folder);
+        // Fails at d, after making b's new file impossible to remove.
+        using var locked = File.Open(Path.Combine(mods["d"].FullPath, "disable.it"), FileMode.Open, FileAccess.Read, FileShare.None);
+        var process = new Calls(n => { if (n == 3) File.SetAttributes(Path.Combine(mods["b"].FullPath, "disable.it"), FileAttributes.ReadOnly); });
+        Assert.ThrowsAny<Exception>(() => new ModToggler(new WriteGuard(process)).SetMany(new Dictionary<Mod, bool>
+            { [mods["a"]] = false, [mods["b"]] = false, [mods["c"]] = false, [mods["d"]] = true }));
+        File.SetAttributes(Path.Combine(mods["b"].FullPath, "disable.it"), FileAttributes.Normal);
+        Assert.True(game.Mod("a").Enabled);
+        Assert.True(game.Mod("c").Enabled);
+    }
+
+    sealed class Calls(Action<int> on) : IGameProcess
+    {
+        int n;
+        public bool IsRunning() { on(++n); return false; }
+    }
 }
 
 public sealed class SafeFileTests : IDisposable

@@ -46,4 +46,14 @@ public class GameLocatorTests
         Assert.Null(GameLocator.FromGameDir(fake.Root, null, fake.Root));
         Assert.NotNull(GameLocator.FromGameDir(fake.Paths.GameDir, null, fake.Root));
     }
+
+    [Fact]
+    public void FromGameDir_uses_the_game_when_its_Repentogon_folder_is_chosen()
+    {
+        using var game = new FakeGame();
+        var inner = Directory.CreateDirectory(Path.Combine(game.Paths.GameDir, "Repentogon")).FullName;
+        File.WriteAllText(Path.Combine(inner, "isaac-ng.exe"), "");
+        Assert.Equal(game.Paths.GameDir, GameLocator.FromGameDir(inner, null, game.Root)!.GameDir);
+        Assert.Equal(game.Paths.GameDir, GameLocator.FromGameDir(inner + "\\", null, game.Root)!.GameDir);
+    }
 }

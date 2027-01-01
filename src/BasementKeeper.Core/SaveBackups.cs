@@ -5,7 +5,8 @@ using System.Text.Json;
 
 namespace BasementKeeper.Core;
 
-public sealed record SaveBackup(string Path, DateTimeOffset When, bool Manual, int FileCount);
+/// <param name="HasMainSaves">False if it holds only REPENTOGON's extra data.</param>
+public sealed record SaveBackup(string Path, DateTimeOffset When, bool Manual, int FileCount, bool HasMainSaves);
 
 public sealed class SaveBackups(string dataDir, WriteGuard guard, TimeProvider clock)
 {
@@ -30,7 +31,8 @@ public sealed class SaveBackups(string dataDir, WriteGuard guard, TimeProvider c
     {
         guard.ThrowIfRunning();   // the game may be halfway through writing a save
         var sources = FilesIn(accountId is null ? null : CloudDir(paths, accountId), "cloud")
-            .Concat(FilesIn(Path.Combine(paths.DocsDir, "Repentogon"), "repentogon")).ToList();
+            .Concat(FilesIn(Path.Combine(paths.DocsDir, "Repentogon"), "repentogon"))
+            .Concat(FilesIn(paths.DocsDir, "documents", "*.dat", SearchOption.TopDirectoryOnly)).ToList();   // used when Steam Cloud is off
         if (sources.Count == 0) return null;
 
         Directory.CreateDirectory(Folder);
@@ -81,9 +83,10 @@ public sealed class SaveBackups(string dataDir, WriteGuard guard, TimeProvider c
     private static string CloudDir(GamePaths paths, string accountId) =>
         Path.Combine(paths.SteamDir ?? "", "userdata", accountId, GameLocator.AppId, "remote");
 
-    private static IEnumerable<(string Entry, string Source)> FilesIn(string? dir, string prefix) =>
+    private static IEnumerable<(string Entry, string Source)> FilesIn(string? dir, string prefix, string pattern = "*",
+        SearchOption depth = SearchOption.AllDirectories) =>
         Directory.Exists(dir)
-            ? Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+            ? Directory.EnumerateFiles(dir, pattern, depth)
                 .Select(f => ($"{prefix}/{Path.GetRelativePath(dir, f).Replace('\\', '/')}", f))
             : [];
 
@@ -105,7 +108,8 @@ public sealed class SaveBackups(string dataDir, WriteGuard guard, TimeProvider c
         try
         {
             using var zip = ZipFile.OpenRead(path);
-            return new SaveBackup(path, when, name[(split + 1)..] == "manual", zip.Entries.Count - 1);
+            return new SaveBackup(path, when, name[(split + 1)..] == "manual", zip.Entries.Count - 1,
+                zip.Entries.Any(e => e.Name.Contains("persistentgamedata", StringComparison.OrdinalIgnoreCase)));
         }
         catch (Exception e) when (e is InvalidDataException or IOException) { return null; }
     }

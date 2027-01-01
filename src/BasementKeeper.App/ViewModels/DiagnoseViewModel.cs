@@ -31,9 +31,12 @@ public sealed partial class DiagnoseViewModel(MainViewModel main) : ObservableOb
 {
     public IReadOnlyList<FindingRow> Findings { get; private set; } = [];
     public bool HasLog => main.Report is not null;
-    public bool AllClear => HasLog && Findings.Count == 0;
+    private bool LogIsEmpty => main.Report is { Started: null, GameVersion: null, Findings.Count: 0 };
+    public bool AllClear => HasLog && !LogIsEmpty && Findings.Count == 0;
 
-    public string Summary => main.Report is not { } report
+    public string Summary => main.LogIsLocked ? "The log can't be read right now."
+        : LogIsEmpty ? "The log is empty. Play once, then this page shows what broke."
+        : main.Report is not { } report
         ? "No log yet. Play once, then this page shows what broke."
         : (report.Started is { } at ? $"Your last run, {Words.Time(at)}." : "Your last run.") + Findings.Count switch
         {
@@ -72,17 +75,33 @@ public sealed partial class DiagnoseViewModel(MainViewModel main) : ObservableOb
             var row = new FindingRow(f);
             text.AppendLine().AppendLine($"{row.Title} ({f.Mod?.WorkshopId ?? "no Workshop ID"}): {row.Headline.ToLowerInvariant()}, {f.Count}x").AppendLine($"  {row.LogLine}");
         }
-        await main.Services.Dialogs.CopyText(text.ToString());
+        try { await main.Services.Dialogs.CopyText(text.ToString()); }
+        catch (Exception)   // another program can hold the clipboard
+        {
+            main.Notice = new Notice("The report couldn't be copied. Try again.");
+            return;
+        }
         main.Notice = new Notice("Report copied. Your Windows name and folders are left out.");
     }
 
-    [GeneratedRegex(@"[A-Za-z]:[\\/][^\r\n]*?[\\/](?=mods[\\/])", RegexOptions.IgnoreCase)]
+    // A drive ("C:\") or network ("\\server") path. "https://" is neither.
+    private const string Start = @"(?:(?<![A-Za-z])[A-Za-z]:[\\/]|(?<![\\/:\w])[\\/]{2}(?=\w))";
+
+    [GeneratedRegex(Start + @"[^\r\n]*?[\\/]+(?=mods[\\/])", RegexOptions.IgnoreCase)]
     private static partial Regex BeforeMods();
-    [GeneratedRegex(@"[A-Za-z]:[\\/](?:[^\\/:\r\n""]+[\\/])*")]
+    [GeneratedRegex(@"(?<=[\\/]Users[\\/]+)[^\\/:\r\n""']+", RegexOptions.IgnoreCase)]
+    private static partial Regex UserFolder();
+    [GeneratedRegex(Start + @"[\\/]*(?:[^\\/:\r\n""]+[\\/]+)*")]
     private static partial Regex AnyFolder();
 
-    /// <summary>Keeps "mods/name/main.lua:12" but drops drive, folders and with them the Windows user name.</summary>
-    internal static string WithoutPaths(string line) => AnyFolder().Replace(BeforeMods().Replace(line, ""), "");
+    /// <summary>Keeps "mods/name/main.lua:12" but drops drive, folders and the Windows user name.</summary>
+    internal static string WithoutPaths(string line)
+    {
+        line = AnyFolder().Replace(UserFolder().Replace(BeforeMods().Replace(line, ""), "user"), "");
+        foreach (var name in new[] { Environment.UserName, Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) })
+            if (name.Length > 0) line = Regex.Replace(line, $@"(?<!\w){Regex.Escape(name)}(?!\w)", "user", RegexOptions.IgnoreCase);
+        return line;
+    }
 }
 
 internal static class Words

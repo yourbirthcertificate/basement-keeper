@@ -8,7 +8,7 @@ public sealed record BackupRow(SaveBackup Backup)
 {
     public bool Manual => Backup.Manual;
     public string Title => Words.Time(Backup.When);
-    public string Detail => $"{(Manual ? "Made by you" : "Made before playing")}, {Backup.FileCount} {(Backup.FileCount == 1 ? "file" : "files")}";
+    public string Detail => $"{(Manual ? "Made by you" : "Made before playing")}, {Backup.FileCount} {(Backup.FileCount == 1 ? "file" : "files")}{(Backup.HasMainSaves ? "" : ", without your main saves")}";
 }
 
 public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObject
@@ -46,7 +46,12 @@ public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObj
         SaveBackup? made = null;
         if (!main.Try(() => made = main.Saves.Create(paths, Account, manual: true))) return;
         Update();
-        main.Notice = new Notice(made is null ? "No Isaac saves were found." : "Saves backed up.");
+        main.Notice = new Notice(made switch
+        {
+            null => "No Isaac saves were found.",
+            { HasMainSaves: false } => "Only REPENTOGON's extra data was backed up. Your main saves were not found.",
+            _ => "Saves backed up.",
+        });
     }
 
     [RelayCommand]

@@ -8,9 +8,10 @@ public sealed class FakeDialogs : IDialogs
 {
     public string? Folder, File, Copied, Opened;
     public int Asked;
-    public Task<string?> PickFolder(string title) { Asked++; return Task.FromResult(Folder); }
-    public Task<string?> PickProgram(string title) { Asked++; return Task.FromResult(File); }
-    public Task CopyText(string text) { Copied = text; return Task.CompletedTask; }
+    public bool Fails;
+    public Task<string?> PickFolder(string title) { Asked++; return Fails ? throw new TimeoutException() : Task.FromResult(Folder); }
+    public Task<string?> PickProgram(string title) { Asked++; return Fails ? throw new TimeoutException() : Task.FromResult(File); }
+    public Task CopyText(string text) { Copied = text; return Fails ? throw new TimeoutException() : Task.CompletedTask; }
     public void Open(string target) => Opened = target;
 }
 
@@ -38,6 +39,12 @@ public sealed class AppUnderTest : IDisposable
         var dir = Path.Combine(Game.Paths.SteamDir!, "userdata", account, "250900", "remote");
         Directory.CreateDirectory(dir);
         System.IO.File.WriteAllText(Path.Combine(dir, "rep+persistentgamedata1.dat"), account);
+    }
+
+    public void AddRepentogonData()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(Game.Paths.DocsDir, "Repentogon")).FullName;
+        System.IO.File.WriteAllText(Path.Combine(dir, "x.json"), "{}");
     }
 
     public void Dispose() => Game.Dispose();
@@ -184,6 +191,42 @@ public sealed class ModsViewModelTests : IDisposable
         vm.UndoCommand.Execute(null);
         Assert.Equal(["P"], vm.ModsPage.Profiles);
     }
+
+    [Fact]
+    public void Switched_mod_stays_in_a_filtered_list_until_the_filter_changes()
+    {
+        app.Game.AddMod("a"); app.Game.AddMod("b"); app.Game.AddMod("c");
+        var vm = app.Open();
+        vm.ModsPage.Filter = ModFilter.On;
+        vm.ModsPage.Visible[1].Enabled = false;
+        Assert.Equal(["a", "b", "c"], Names(vm));   // so a second click can't hit the next mod
+        vm.ModsPage.Query = "b";
+        Assert.Empty(Names(vm));
+        vm.ModsPage.Query = "";
+        vm.ModsPage.Visible[0].Enabled = false;
+        vm.CurrentPage = "diagnose"; vm.CurrentPage = "mods";
+        Assert.Equal(["c"], Names(vm));
+    }
+
+    [Fact]
+    public void Many_missing_mods_are_summed_up()
+    {
+        for (var i = 0; i < 9; i++) app.Game.AddMod($"m{i}");
+        var vm = app.Open();
+        vm.ModsPage.NewProfileName = "All"; vm.ModsPage.SaveAsNewCommand.Execute(null);
+        for (var i = 0; i < 9; i++) Directory.Delete(Path.Combine(app.Game.Paths.ModsDir, $"m{i}"), true);
+        vm.ModsPage.NewProfileName = "None"; vm.Refresh(); vm.ModsPage.SaveAsNewCommand.Execute(null);
+        vm.ModsPage.SelectedProfile = "All";
+        Assert.EndsWith("Not installed: m0, m1, m2 and 6 more.", vm.Notice!.Text);
+    }
+
+    [Fact]
+    public void Damaged_profiles_are_reported()
+    {
+        Directory.CreateDirectory(app.DataDir);
+        File.WriteAllText(Path.Combine(app.DataDir, "profiles.json"), "{ nonsense");
+        Assert.Contains("profiles file was damaged", app.Open().Notice!.Text);
+    }
 }
 
 public sealed class MainViewModelTests : IDisposable
@@ -263,6 +306,54 @@ public sealed class MainViewModelTests : IDisposable
         app.Game.AddMod("new");
         vm.Refresh();
         Assert.Single(vm.ModsPage.Visible);
+    }
+
+    [Fact]
+    public void Locked_log_still_shows_the_mods()
+    {
+        app.Game.AddMod("a"); app.WriteLog("2027-01-01 12:00:00", "a");
+        using var locked = File.Open(Path.Combine(app.Game.Paths.DocsDir, "log.txt"), FileMode.Open, FileAccess.Read, FileShare.None);
+        var vm = app.Open();
+        Assert.Single(vm.ModsPage.Visible);
+        vm.ModsPage.Query = "a";
+        Assert.Single(vm.ModsPage.Visible);
+        Assert.Equal("The log can't be read right now.", vm.DiagnosePage.Summary);
+        Assert.False(vm.DiagnosePage.AllClear);
+    }
+
+    [Fact]
+    public void Locked_settings_do_not_stop_the_app_and_are_not_overwritten()
+    {
+        app.Game.AddMod("a");
+        app.Open().LaunchMode = LaunchMode.Vanilla;
+        var file = Path.Combine(app.DataDir, "settings.json");
+        MainViewModel vm;
+        using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None)) vm = app.Open();
+        Assert.Contains("settings", vm.Notice!.Text);
+        Assert.Single(vm.ModsPage.Visible);
+        vm.ModsPage.NewProfileName = "x"; vm.ModsPage.SaveAsNewCommand.Execute(null);
+        Assert.Equal(LaunchMode.Vanilla, app.Open().LaunchMode);
+    }
+
+    [Fact]
+    public async Task Broken_file_picker_does_not_close_the_app()
+    {
+        app.Installed = false;
+        var vm = app.Open();
+        app.Dialogs.Fails = true;
+        await vm.ChooseGameCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.Notice);
+    }
+
+    [Fact]
+    public async Task Play_warns_when_main_saves_are_missing()
+    {
+        app.AddRepentogonData();
+        var vm = app.Open();
+        vm.LaunchMode = LaunchMode.Vanilla;
+        await vm.PlayCommand.ExecuteAsync(null);
+        Assert.Single(app.Started);
+        Assert.Contains("main saves were not found", vm.Notice!.Text);
     }
 }
 
@@ -344,6 +435,46 @@ public sealed class DiagnoseViewModelTests : IDisposable
         Assert.DoesNotContain(":/", app.Dialogs.Copied);
         Assert.DoesNotContain(@":\", app.Dialogs.Copied);
     }
+
+    [Fact]
+    public async Task Busy_clipboard_is_explained()
+    {
+        app.Game.AddMod("a"); app.WriteLog("2027-01-01 12:00:00", "a");
+        var vm = app.Open();
+        app.Dialogs.Fails = true;
+        await vm.DiagnosePage.CopyReportCommand.ExecuteAsync(null);
+        Assert.Equal("The report couldn't be copied. Try again.", vm.Notice!.Text);
+    }
+
+    [Theory]
+    [InlineData(@"cannot open 'C:\Users\someone'")]
+    [InlineData(@"C:\\Users\\someone\\Documents\\x.dat missing")]
+    [InlineData("C:/Users//someone/x.dat")]
+    [InlineData(@"open \\NAS\someone\x.dat")]
+    [InlineData(@"C:\Users\some one\mods\a\main.lua:3: no")]
+    public void Report_lines_lose_the_user_name(string line)
+    {
+        var clean = DiagnoseViewModel.WithoutPaths(line);
+        Assert.DoesNotContain("someone", clean);
+        Assert.DoesNotContain("some one", clean);
+        Assert.DoesNotContain("C:", clean);
+    }
+
+    [Fact]
+    public void Report_lines_lose_this_users_name_but_keep_the_rest()
+    {
+        Assert.DoesNotContain(Environment.UserName, DiagnoseViewModel.WithoutPaths($"hello {Environment.UserName}!"));
+        Assert.Equal("see https://example.com/help at mods/a/b.lua:5: boom", DiagnoseViewModel.WithoutPaths("see https://example.com/help at D:/Steam Games/mods/a/b.lua:5: boom"));
+    }
+
+    [Fact]
+    public void Empty_log_is_not_called_fine()
+    {
+        File.WriteAllText(Path.Combine(app.Game.Paths.DocsDir, "log.txt"), "");
+        var page = app.Open().DiagnosePage;
+        Assert.False(page.AllClear);
+        Assert.Equal("The log is empty. Play once, then this page shows what broke.", page.Summary);
+    }
 }
 
 public sealed class BackupsViewModelTests : IDisposable
@@ -390,5 +521,14 @@ public sealed class BackupsViewModelTests : IDisposable
         vm.BackupsPage.Account = "22";
         Assert.False(vm.BackupsPage.NeedsAccount);
         Assert.Equal("22", app.Open().BackupsPage.Account);
+    }
+
+    [Fact]
+    public void Backup_without_main_saves_says_so()
+    {
+        app.AddRepentogonData();
+        var vm = app.Open();
+        vm.BackupsPage.BackUpNowCommand.Execute(null);
+        Assert.Equal("Only REPENTOGON's extra data was backed up. Your main saves were not found.", vm.Notice!.Text);
     }
 }

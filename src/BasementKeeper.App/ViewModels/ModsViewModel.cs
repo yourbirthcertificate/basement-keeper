@@ -12,7 +12,8 @@ public sealed partial class ModsViewModel(MainViewModel main) : ObservableObject
     private readonly Dictionary<string, ModRow> rows = new(StringComparer.OrdinalIgnoreCase);
     private readonly ProfileStore store = new(main.Services.DataDir, main.Toggler);
     private IReadOnlyList<Profile> profiles = [];
-    private bool updating;
+    private bool updating, toldAboutDamage;
+    private readonly HashSet<ModRow> justSwitched = [];   // stay listed, so a double click can't hit the next mod
 
     /// <summary>The same collection for as long as the app runs, so the list keeps its scroll position.</summary>
     public ObservableCollection<ModRow> Visible { get; } = [];
@@ -27,8 +28,8 @@ public sealed partial class ModsViewModel(MainViewModel main) : ObservableObject
     [ObservableProperty] public partial ModRow? Selected { get; set; }
     [ObservableProperty] public partial string NewProfileName { get; set; } = "";
 
-    partial void OnQueryChanged(string value) => ShowMatching();
-    partial void OnFilterChanged(ModFilter value) { ShowMatching(); TellChips(); }
+    partial void OnQueryChanged(string value) => ForgetSwitched();
+    partial void OnFilterChanged(ModFilter value) { ForgetSwitched(); TellChips(); }
 
     [RelayCommand]
     private void ClearSearch() { Query = ""; Filter = ModFilter.All; }
@@ -57,6 +58,11 @@ public sealed partial class ModsViewModel(MainViewModel main) : ObservableObject
             row.Update(mod, problems.GetValueOrDefault(mod.Folder));
         }
         profiles = store.All();
+        if (store.DamagedCopy is { } copy && !toldAboutDamage)
+        {
+            toldAboutDamage = true;
+            main.Notice = new Notice($"Your profiles file was damaged, so its profiles are gone from the list. It was kept as {Path.GetFileName(copy)}.");
+        }
         var names = profiles.Select(p => p.Name).ToList();
         if (!names.SequenceEqual(Profiles)) Profiles = names;
         ShowMatching();
@@ -71,10 +77,13 @@ public sealed partial class ModsViewModel(MainViewModel main) : ObservableObject
         ProfileMayHaveChanged();
     }
 
+    internal void KeepVisible(ModRow row) => justSwitched.Add(row);
+    internal void ForgetSwitched() { justSwitched.Clear(); ShowMatching(); }
+
     private void ShowMatching()
     {
         var words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var wanted = main.Mods.Select(m => rows[m.Folder]).Where(r => r.Matches(Filter) && words.All(r.Contains)).ToList();
+        var wanted = main.Mods.Select(m => rows[m.Folder]).Where(r => (r.Matches(Filter) || justSwitched.Contains(r)) && words.All(r.Contains)).ToList();
         var keep = wanted.ToHashSet();
         for (var i = Visible.Count - 1; i >= 0; i--) if (!keep.Contains(Visible[i])) Visible.RemoveAt(i);
         for (var i = 0; i < wanted.Count; i++)
@@ -123,7 +132,7 @@ public sealed partial class ModsViewModel(MainViewModel main) : ObservableObject
         ApplyResult? result = null;
         if (!Apply(profile, profile.Name, r => result = r)) return;
         var text = $"Switched to {profile.Name}. {result!.TurnedOn} turned on, {result.TurnedOff} turned off.";
-        if (result.Missing.Count > 0) text += $" Not installed: {string.Join(", ", result.Missing)}.";
+        if (result.Missing.Count > 0) text += $" Not installed: {string.Join(", ", result.Missing.Take(3))}{(result.Missing.Count > 3 ? $" and {result.Missing.Count - 3} more" : "")}.";
         main.Notice = new Notice(text, () => Apply(before, beforeName, _ => { }));
     }
 

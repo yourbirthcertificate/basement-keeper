@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:BasementKeeper.App.Controls"
              xmlns:vm="using:BasementKeeper.App.ViewModels"
              x:Class="BasementKeeper.App.Pages.BackupsPage"
              x:DataType="vm:BackupsViewModel">
@@ -17,7 +18,7 @@
     <StackPanel Grid.Row="1" Spacing="10">
       <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding SeveralAccounts}">
         <TextBlock Text="Steam account" VerticalAlignment="Center" />
-        <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account, Mode=TwoWay}" PlaceholderText="Choose yours" Width="190"
+        <c:ChoiceBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account, Mode=TwoWay}" PlaceholderText="Choose yours" Width="190"
                   AutomationProperties.Name="Steam account" />
       </StackPanel>
       <TextBlock TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"

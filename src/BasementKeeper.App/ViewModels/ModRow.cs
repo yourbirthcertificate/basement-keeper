@@ -29,7 +29,7 @@ public sealed partial class ModRow(MainViewModel main, Mod mod) : ObservableObje
         get => mod.Enabled;
         set
         {
-            if (value != mod.Enabled) main.SetEnabled(mod, value);
+            if (value != mod.Enabled) { main.ModsPage.KeepVisible(this); main.SetEnabled(mod, value); }
             OnPropertyChanged();   // puts the heart back if the change was refused
         }
     }

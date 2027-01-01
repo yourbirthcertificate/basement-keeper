@@ -127,4 +127,14 @@ public sealed class SaveBackupsTests : IDisposable
         Assert.Empty(backups.All());
         Assert.Empty(Directory.GetFiles(game.Root, "*.tmp", SearchOption.AllDirectories));
     }
+
+    [Fact]
+    public void Create_includes_saves_kept_in_Documents()
+    {
+        File.WriteAllText(Path.Combine(game.Paths.DocsDir, "rep+persistentgamedata1.dat"), "local");
+        File.WriteAllText(Path.Combine(game.Paths.DocsDir, "log.txt"), "not a save");
+        var made = backups.Create(game.Paths, null, manual: true)!;
+        using var zip = ZipFile.OpenRead(made.Path);
+        Assert.Equal(["documents/rep+persistentgamedata1.dat", "manifest.json"], zip.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
+    }
 }
