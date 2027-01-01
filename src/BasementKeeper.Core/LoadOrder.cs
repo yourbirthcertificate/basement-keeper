@@ -5,7 +5,8 @@ namespace BasementKeeper.Core;
 
 /// <param name="Original">The author's own name.</param>
 /// <param name="Written">The last name this app gave it, or null.</param>
-public sealed record NameEntry(string Original, string? Written);
+/// <param name="Spelling">How the file spelled the original name, so it can come back byte for byte.</param>
+public sealed record NameEntry(string Original, string? Written, string? Spelling = null);
 
 /// <param name="Order">Mod folders in the order the user last chose.</param>
 public sealed record NameBook(Dictionary<string, NameEntry> Mods, List<string> Order);
@@ -90,7 +91,8 @@ public sealed partial class LoadOrder
         foreach (var r in renames)
         {
             var original = OriginalName(r.Mod with { Name = r.From });
-            names[r.Mod.Folder] = new NameEntry(original, r.To == original ? null : r.To);
+            var spelling = r.From == original ? MetadataName.Spelling(File.ReadAllBytes(MetadataOf(r.Mod))) : names.GetValueOrDefault(r.Mod.Folder)?.Spelling;
+            names[r.Mod.Folder] = new NameEntry(original, r.To == original ? null : r.To, spelling);
         }
         Save(new NameBook(names, [.. order]));   // first, so the originals are safe whatever happens next
 
@@ -100,9 +102,9 @@ public sealed partial class LoadOrder
             foreach (var r in renames)
             {
                 guard.ThrowIfRunning();
-                var path = Path.Combine(r.Mod.FullPath, "metadata.xml");
+                var path = MetadataOf(r.Mod);
                 var old = File.ReadAllBytes(path);
-                var next = MetadataName.Replace(old, r.To);
+                var next = MetadataName.Replace(old, r.To, names[r.Mod.Folder] is var entry && r.To == entry.Original ? entry.Spelling : null);
                 SafeFile.WriteAllBytes(path, next);
                 undo.Push(() => SafeFile.WriteAllBytes(path, old));
             }
@@ -121,6 +123,8 @@ public sealed partial class LoadOrder
         }
         return () => Apply([.. renames.Select(r => new Rename(r.Mod with { Name = r.To }, r.To, r.From))], before.Order);
     }
+
+    private static string MetadataOf(Mod mod) => Path.Combine(mod.FullPath, "metadata.xml");
 
     private void Save(NameBook next) { JsonFile.Save(file, next); loaded = next; }
 }

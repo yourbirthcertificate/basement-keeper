@@ -51,6 +51,24 @@ public sealed class LoadOrderTests : IDisposable
         Assert.Equal(before, Xml("a"));
     }
 
+    [Theory]
+    [InlineData("Baby's \"best\" > mod")]
+    [InlineData("Baby&apos;s &#39;best&#39; &quot;mod&quot; &amp; more")]
+    [InlineData("  Spaces, é\r\n ")]
+    public void Names_come_back_byte_for_byte_however_they_were_written(string written)
+    {
+        game.AddMod("a", rawXml: $"<metadata><name>{written}</name><id>1</id></metadata>"); game.AddMod("b", "Berry");
+        var file = Path.Combine(game.Paths.ModsDir, "a", "metadata.xml");
+        var before = File.ReadAllBytes(file);
+        var order = Open();
+        order.Apply(order.Plan(In("b", "a")), ["b", "a"])();   // save and undo
+        Assert.Equal(before, File.ReadAllBytes(file));
+        order.Apply(order.Plan(In("b", "a")), ["b", "a"]);
+        order = Open(); order.Apply(order.Plan(In("a", "b")), ["a", "b"]);
+        order = Open(); order.Apply(order.PlanOriginalNames(game.Scan()), []);
+        Assert.Equal(before, File.ReadAllBytes(file));
+    }
+
     [Fact]
     public void Name_put_back_by_an_update_shows_the_chosen_order_as_unsaved()
     {
