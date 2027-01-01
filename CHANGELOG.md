@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Empty pages and a few messages sound more like the basement now.
+- Clearer wording on the Backups page about which backups get deleted.
+
 ## 0.3.0
 
 First trip out of the basement.

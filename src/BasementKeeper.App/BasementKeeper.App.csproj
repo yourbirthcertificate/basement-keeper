@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <Product>Basement Keeper</Product>
     <Description>Basement Keeper</Description>
     <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
