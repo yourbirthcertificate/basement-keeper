@@ -338,9 +338,9 @@ public sealed class WindowTests : IDisposable
         Assert.Contains("Berry", app.Steam.Subscribed);
 
         vm.CurrentPage = "settings"; Dispatcher.UIThread.RunJobs();
-        Click(window, All<HeartSwitch>(window).Single());
+        Click(window, All<HeartSwitch>(window).Single(h => h.Label == "Back up my saves first"));
         Assert.False(vm.SettingsPage.BackUpOnPlay);
-        Assert.False(All<HeartSwitch>(window).Single().IsChecked);
+        Assert.False(All<HeartSwitch>(window).Single(h => h.Label == "Back up my saves first").IsChecked);
 
         vm.CurrentPage = "diagnose"; Dispatcher.UIThread.RunJobs();
         Assert.DoesNotContain(All<SelectableTextBlock>(window), t => t.Text!.Contains("boom"));

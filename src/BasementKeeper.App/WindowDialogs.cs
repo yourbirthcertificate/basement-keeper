@@ -28,7 +28,7 @@ public sealed class WindowDialogs(Window window) : IDialogs
 
     public void Open(string target)
     {
-        if (!target.StartsWith("steam://url/", StringComparison.Ordinal) && !Directory.Exists(target))
+        if (!target.StartsWith("steam://url/", StringComparison.Ordinal) && !target.StartsWith(Updates.Page + "/", StringComparison.Ordinal) && !Directory.Exists(target))
             throw new IOException("There is nothing to open there.");
         using var process = Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
     }

@@ -16,7 +16,7 @@ public interface IDialogs
 /// <param name="Locate">Checks the given game folder, or searches Steam when it is null.</param>
 public sealed record AppServices(string DataDir, Func<string?, GamePaths?> Locate, IGameProcess Process, IGameProcess Launcher,
     TimeProvider Clock, Action<LaunchPlan> Start, IDialogs Dialogs, IWorkshop Workshop, Action<Action, Action> InBackground,
-    Action CloseLauncher, ILauncherDownload Download);
+    Action CloseLauncher, ILauncherDownload Download, IUpdates Updates);
 
 /// <summary>Shown before Play when a saved run doesn't fit the mods of now.</summary>
 /// <param name="CanPutBack">False if only the load order changed.</param>

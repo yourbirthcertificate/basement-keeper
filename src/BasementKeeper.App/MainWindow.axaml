@@ -6,14 +6,17 @@
         xmlns:core="using:BasementKeeper.Core"
         x:Class="BasementKeeper.App.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="Basement Keeper" Width="1280" Height="800" MinWidth="1120" MinHeight="700"
+        Title="Basement Keeper" Icon="/Assets/icon.ico" Width="1280" Height="800" MinWidth="1120" MinHeight="700"
         WindowDecorations="BorderOnly" ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="36"
         WindowStartupLocation="CenterScreen">
   <Panel>
     <c:WallBackground />
   <Grid ColumnDefinitions="216,*" RowDefinitions="36,*" Margin="{Binding $parent[Window].OffScreenMargin}">
     <Border Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar">
-      <TextBlock Classes="h2" FontSize="21" Foreground="{DynamicResource OnWall}" Text="Basement Keeper" Margin="18,6,0,0" IsHitTestVisible="False" />
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,5,0,0" IsHitTestVisible="False">
+        <Image Source="/Assets/logo.png" Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality" AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock Classes="h2" FontSize="21" Foreground="{DynamicResource OnWall}" Text="Basement Keeper" VerticalAlignment="Center" />
+      </StackPanel>
     </Border>
     <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
       <Button Name="MinimizeButton" Classes="frame" Click="Minimize" WindowDecorationProperties.ElementRole="MinimizeButton" AutomationProperties.Name="Minimise"><Path Data="M1 6.4 12 5.8" Width="13" Height="12" /></Button>
@@ -23,6 +26,8 @@
 
     <DockPanel Grid.Row="1" Classes="wall" Margin="12,14,10,16" IsEnabled="{Binding RunWarning, Converter={x:Static ObjectConverters.IsNull}}">
       <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="6,0,0,0">
+        <Button Name="NewVersionButton" Classes="small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding Updates.ShowCommand}"
+                Content="{Binding Updates.NewVersion, StringFormat='Version {0} is out'}" IsVisible="{Binding Updates.NewVersion, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <StackPanel Spacing="5" IsVisible="{Binding Launch.Text, Converter={x:Static ObjectConverters.IsNotNull}}">
           <TextBlock Name="LaunchText" Foreground="{DynamicResource OnWall}" FontWeight="Bold" FontSize="14" TextWrapping="Wrap" Text="{Binding Launch.Text}" AutomationProperties.LiveSetting="Polite" />
           <ProgressBar IsIndeterminate="True" Height="6" MinWidth="0" Foreground="{DynamicResource PaperLit}" Background="{DynamicResource Room}" IsVisible="{Binding Launch.IsBusy}" AutomationProperties.Name="Working" />

@@ -18,7 +18,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         gameCheck.Tick += (_, _) => model?.CheckGame();
         noticeTime.Tick += (_, _) => { noticeTime.Stop(); if (model is not null) model.Notice = null; };
-        Opened += (_, _) => gameCheck.Start();
+        Opened += (_, _) => { gameCheck.Start(); _ = model?.Updates.CheckAtStart(); };
         Closed += (_, _) => { gameCheck.Stop(); noticeTime.Stop(); };
         Activated += (_, _) => model?.Refresh();   // Steam may have added or updated mods meanwhile
     }

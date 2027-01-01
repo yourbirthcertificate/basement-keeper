@@ -1,0 +1,19 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build BasementKeeper.slnx
+      - run: tests/BasementKeeper.Core.Tests/bin/Debug/net10.0/BasementKeeper.Core.Tests.exe
+      - run: tests/BasementKeeper.App.Tests/bin/Debug/net10.0/BasementKeeper.App.Tests.exe

@@ -1,0 +1,50 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: https://github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Read the version and its notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          awk -v v="## $version" '$0 == v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has nothing about $version"; exit 1; }
+      - name: Test
+        run: |
+          dotnet build BasementKeeper.slnx
+          tests/BasementKeeper.Core.Tests/bin/Debug/net10.0/BasementKeeper.Core.Tests.exe
+          tests/BasementKeeper.App.Tests/bin/Debug/net10.0/BasementKeeper.App.Tests.exe
+      - name: Build the installer
+        run: |
+          # The same version as the Velopack package in the app
+          dotnet tool install --global vpk --version 1.2.161
+          dotnet publish src/BasementKeeper.App -c Release -r win-x64 --self-contained -p:Version=$VERSION -o publish
+          vpk download github --repoUrl "$REPO" --outputDir releases --token "$GH_TOKEN" || echo "No earlier release"
+          vpk pack --packId BasementKeeper --packTitle "Basement Keeper" --packAuthors yourbirthcertificate --packVersion "$VERSION" \
+            --packDir publish --mainExe BasementKeeper.App.exe --icon src/BasementKeeper.App/Assets/icon.ico --releaseNotes notes.md --outputDir releases
+      - name: Try the installer
+        shell: pwsh
+        run: |
+          Start-Process releases/BasementKeeper-win-Setup.exe -ArgumentList '--silent' -Wait
+          $exe = "$env:LOCALAPPDATA\BasementKeeper\current\BasementKeeper.App.exe"
+          if (-not (Test-Path $exe)) { throw 'The installer put nothing in place.' }
+          $found = (Get-Item $exe).VersionInfo.ProductVersion.Split('+')[0]
+          if ($found -ne $env:VERSION) { throw "Installed $found instead of $env:VERSION." }
+      - name: Publish
+        run: vpk upload github --repoUrl "$REPO" --outputDir releases --token "$GH_TOKEN" --publish --tag "$GITHUB_REF_NAME" --releaseName "Basement Keeper $VERSION"

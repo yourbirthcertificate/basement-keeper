@@ -24,6 +24,7 @@ public sealed partial class MainViewModel : ObservableObject
         Reinstaller = new ModReinstaller(services.DataDir, guard);
         Runs = new SavedRuns(services.DataDir);
         Launch = new LaunchViewModel(this);
+        Updates = new UpdatesViewModel(this);
         Ignored = new IgnoredFindings(services.DataDir);
         Order = new LoadOrder(services.DataDir, guard, CommunityRules.BuiltIn);
         ModsPage = new ModsViewModel(this);
@@ -45,6 +46,7 @@ public sealed partial class MainViewModel : ObservableObject
     internal SavedRuns Runs { get; }
     internal RunChanges? RunChanges { get; private set; }
     public LaunchViewModel Launch { get; }
+    public UpdatesViewModel Updates { get; }
     internal IgnoredFindings Ignored { get; }
     internal LoadOrder Order { get; }
     internal Settings Settings { get; private set; }

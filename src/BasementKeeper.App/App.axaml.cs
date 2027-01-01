@@ -36,7 +36,7 @@ public partial class App : Application
             chosen => chosen is null ? GameLocator.Find(steam, documents) : GameLocator.FromGameDir(chosen, steam, documents),
             process, new RunningProcess("REPENTOGONLauncher"), TimeProvider.System, plan => GameLauncher.Start(plan, process), dialogs, workshop,
             async (work, then) => { await Task.Run(work); then(); },
-            CloseLauncher, new LauncherDownload(new HttpClient { Timeout = TimeSpan.FromMinutes(10) }));
+            CloseLauncher, new LauncherDownload(new HttpClient { Timeout = TimeSpan.FromMinutes(10) }), new Updates());
     }
 
     private static void CloseLauncher()

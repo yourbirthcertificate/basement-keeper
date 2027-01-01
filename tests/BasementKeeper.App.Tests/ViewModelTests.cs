@@ -53,6 +53,17 @@ public static class Rows
     }
 }
 
+public sealed class FakeUpdates : IUpdates
+{
+    public string? Newer;
+    public bool Installed = true, Down;
+    public int Checks, Restarts;
+    public bool CanUpdate => Installed;
+    public Task<string?> Check() { Checks++; return Down ? throw new IOException("GitHub couldn't be reached.") : Task.FromResult(Newer); }
+    public Task Download(Action<int> progress) { progress(50); return Down ? throw new IOException("The download stopped.") : Task.CompletedTask; }
+    public void Restart() => Restarts++;
+}
+
 public sealed class FakeDownload : ILauncherDownload
 {
     public bool Down;
@@ -78,7 +89,8 @@ public sealed class AppUnderTest : IDisposable
 
     public MainViewModel Open() => new(new AppServices(DataDir,
         chosen => Installed || chosen == Game.Paths.GameDir ? Game.Paths : null,
-        Isaac, Launcher, TimeProvider.System, Started.Add, Dialogs, Steam, (work, then) => { work(); then(); }, () => LauncherClosed++, Download));
+        Isaac, Launcher, TimeProvider.System, Started.Add, Dialogs, Steam, (work, then) => { work(); then(); }, () => LauncherClosed++, Download, Updates));
+    public FakeUpdates Updates { get; } = new();
 
     public int LauncherClosed;
     public FakeDownload Download { get; } = new();

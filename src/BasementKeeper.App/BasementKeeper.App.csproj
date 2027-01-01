@@ -3,7 +3,10 @@
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
+    <Product>Basement Keeper</Product>
+    <Description>Basement Keeper</Description>
+    <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
@@ -11,9 +14,12 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <AssemblyMetadata Include="UpdateSource" Value="$(UpdateSource)" />
     <!-- Brings Valve's own steam_api64.dll, but only as content for old project types. -->
     <PackageReference Include="Facepunch.Steamworks" Version="2.3.3" GeneratePathProperty="true" />
     <None Include="$(PkgFacepunch_Steamworks)/content/steam_api64.dll" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../THIRD-PARTY-NOTICES.txt;../../LICENSE" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="BasementKeeper.App.Tests" />
     <ProjectReference Include="../BasementKeeper.Core/BasementKeeper.Core.csproj" />
     <AvaloniaResource Include="Assets/**" />

@@ -17,6 +17,26 @@
     <TextBlock Classes="h1" Text="Settings" />
     <ScrollViewer Grid.Row="1">
       <StackPanel Margin="0,0,14,60" MaxWidth="820" HorizontalAlignment="Left">
+        <Border Classes="part" DataContext="{Binding Main.Updates}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="Updates" />
+            <TextBlock TextWrapping="Wrap" IsVisible="{Binding !CanUpdate}" Text="This copy can't update itself. Get the installer from GitHub for that. Your settings and backups stay." />
+            <TextBlock Classes="name" Text="{Binding NewVersion, StringFormat='Version {0} is out.'}" IsVisible="{Binding NewVersion, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock TextWrapping="Wrap" Text="{Binding Text}" IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Name="InstallUpdateButton" Classes="main" Content="Update and restart" Command="{Binding InstallCommand}" IsEnabled="{Binding !IsBusy}" IsVisible="{Binding NewVersion, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Button Content="Look for updates" Command="{Binding CheckCommand}" IsEnabled="{Binding !IsBusy}" IsVisible="{Binding CanUpdate}" />
+              <Button Content="See it on GitHub" Command="{Binding OpenPageCommand}" />
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding CanUpdate}">
+              <c:HeartSwitch IsChecked="{Binding Automatic, Mode=OneWay}" Command="{Binding FlipAutomaticCommand}" Label="Look for updates when the app opens" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="name" Text="Look for updates when the app opens" />
+                <TextBlock Classes="line" Text="Asks GitHub for the newest version. Nothing is downloaded until you say so." />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
         <Border Classes="part">
           <StackPanel Spacing="8">
             <TextBlock Classes="h2" Text="Isaac" />
@@ -67,7 +87,7 @@
           <TextBlock Classes="h2" Text="About" />
           <TextBlock Text="{Binding Version}" />
           <TextBlock Classes="line" TextWrapping="Wrap" Text="A fan project. It isn't made or approved by Nicalis, Edmund McMillen, Valve or the REPENTOGON team." />
-          <TextBlock Classes="line" TextWrapping="Wrap" Text="Uses load order rules from IsaacMM, and the Avalonia, CommunityToolkit and Facepunch.Steamworks libraries (all MIT). steam_api64.dll belongs to Valve." />
+          <TextBlock Classes="line" TextWrapping="Wrap" Text="Uses load order rules from IsaacMM, and the Avalonia, CommunityToolkit, Velopack and Facepunch.Steamworks libraries (all MIT). steam_api64.dll belongs to Valve." />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
