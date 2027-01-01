@@ -11,16 +11,16 @@ public static class GameLauncher
     {
         if (mode == LaunchMode.Vanilla) return new LaunchPlan($"steam://rungameid/{GameLocator.AppId}", [], null);
         return File.Exists(launcherPath)
-            ? new LaunchPlan(launcherPath, [$"--isaac={Path.Combine(paths.GameDir, "isaac-ng.exe")}", "--launch-mode=repentogon"], null)
+            // The last one skips a countdown. It is meant for room editors, which also want the game and no window.
+            ? new LaunchPlan(launcherPath, [Isaac(paths), "--launch-mode=repentogon", "--stealth-mode", "--basement-renovator"], null)
             : new LaunchPlan("", [], "Choose where REPENTOGONLauncher.exe is.");
     }
 
     /// <summary>The launcher downloads and installs REPENTOGON again, also when it is up to date.</summary>
-    public static LaunchPlan Update(GamePaths paths, string? launcherPath)
-    {
-        var plan = Plan(paths, LaunchMode.Repentogon, launcherPath);
-        return plan.Problem is null ? plan with { Arguments = [.. plan.Arguments, "--force-repentogon-update"] } : plan;
-    }
+    public static LaunchPlan Update(GamePaths paths, string launcherPath) =>
+        new(launcherPath, [Isaac(paths), "--launch-mode=repentogon", "--force-repentogon-update"], null);
+
+    private static string Isaac(GamePaths paths) => $"--isaac={Path.Combine(paths.GameDir, "isaac-ng.exe")}";
 
     public static void Start(LaunchPlan plan, IGameProcess game)
     {

@@ -8,14 +8,14 @@ public sealed record BackupRow(SaveBackup Backup)
 {
     public bool Manual => Backup.Manual;
     public string Title => Words.Time(Backup.When);
-    public string Detail => $"{(Manual ? "Made by you" : "Made before playing")}, {Backup.FileCount} {(Backup.FileCount == 1 ? "file" : "files")}{(Backup.HasMainSaves ? "" : ", without your main saves")}";
+    public string Detail => $"{(Backup.BeforeRestore ? "Made before restoring" : Manual ? "Made by you" : "Made before playing")}, {Backup.FileCount} {(Backup.FileCount == 1 ? "file" : "files")}{(Backup.HasMainSaves ? "" : ", without your main saves")}{(Backup.HasRun ? ", with an unfinished run" : "")}";
 }
 
 public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObject
 {
     public IReadOnlyList<BackupRow> Backups { get; private set; } = [];
     public string Intro => main.Settings.BackUpOnPlay ? "Your saves are copied each time you press Play." : "Copies before playing are switched off in Settings.";
-    public string Keeping => $"Restoring from inside the app isn't ready yet. Each backup is a normal zip file with your Isaac and REPENTOGON saves in it. The newest {main.Settings.BackupsToKeep} automatic backups are kept, and the ones you make yourself are never deleted.";
+    public string Keeping => $"Each backup has your Isaac and REPENTOGON saves in it, and you can restore all of it or only the unfinished run. The newest {main.Settings.BackupsToKeep} automatic backups are kept, and all others are never deleted.";
     public bool NoBackups => Backups.Count == 0;
     public IReadOnlyList<string> Accounts { get; private set; } = [];
     public bool SeveralAccounts => Accounts.Count > 1;
@@ -38,6 +38,33 @@ public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObj
         var found = main.Paths is null ? [] : main.Saves.FindAccounts(main.Paths);
         if (!found.SequenceEqual(Accounts)) Accounts = found;
         OnPropertyChanged("");
+    }
+
+    /// <summary>The backup that is about to be restored.</summary>
+    [ObservableProperty] public partial BackupRow? Chosen { get; private set; }
+    public bool ChosenHasRun => Chosen?.Backup.HasRun == true;
+    partial void OnChosenChanged(BackupRow? value) => OnPropertyChanged(nameof(ChosenHasRun));
+
+    [RelayCommand]
+    private void Choose(BackupRow row) => Chosen = row;
+    [RelayCommand]
+    private void CancelRestore() => Chosen = null;
+    [RelayCommand]
+    private void RestoreRun() => Restore(onlyRun: true);
+    [RelayCommand]
+    private void RestoreAll() => Restore(onlyRun: false);
+
+    private void Restore(bool onlyRun)
+    {
+        if (Chosen is not { } row || main.Paths is not { } paths) return;
+        if (NeedsAccount) { main.Notice = new Notice("Choose your Steam account first."); return; }
+        if (main.LauncherIsOpen()) return;   // Steam copies saves to its cloud when that closes
+        SaveBackup? before = null;
+        var done = main.Try(() => before = main.Saves.Restore(paths, Account, row.Backup, onlyRun));
+        Chosen = null;
+        main.Refresh();
+        if (done) main.Notice = new Notice(onlyRun ? "Your unfinished run is back. Play with the same mods as then, or Isaac deletes it again." : $"Your saves are back as they were on {row.Title}.",
+            before is null ? null : () => { main.Try(() => main.Saves.Restore(paths, Account, before, onlyRun: false)); main.Refresh(); });
     }
 
     [RelayCommand]

@@ -22,8 +22,9 @@ public sealed class GameLauncherTests : IDisposable
         File.WriteAllText(launcher, "");
         var plan = GameLauncher.Plan(game.Paths, LaunchMode.Repentogon, launcher);
         Assert.Equal((launcher, null), (plan.FileName, plan.Problem));
-        Assert.Equal([$"--isaac={Path.Combine(game.Paths.GameDir, "isaac-ng.exe")}", "--launch-mode=repentogon"], plan.Arguments);
-        Assert.Equal([.. plan.Arguments, "--force-repentogon-update"], GameLauncher.Update(game.Paths, launcher).Arguments);
+        string[] both = [$"--isaac={Path.Combine(game.Paths.GameDir, "isaac-ng.exe")}", "--launch-mode=repentogon"];
+        Assert.Equal([.. both, "--stealth-mode", "--basement-renovator"], plan.Arguments);
+        Assert.Equal([.. both, "--force-repentogon-update"], GameLauncher.Update(game.Paths, launcher).Arguments);   // must not start the game
     }
 
     [Theory]

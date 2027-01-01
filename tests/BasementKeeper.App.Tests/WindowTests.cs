@@ -354,4 +354,90 @@ public sealed class WindowTests : IDisposable
         vm.Notice = null; Dispatcher.UIThread.RunJobs();
         Shot.Save(window, "crash-finder");
     }
+
+    Button Named(MainWindow window, string name) => All<Button>(window).Single(b => b.Name == name);
+
+    [AvaloniaTheory]
+    [InlineData(1280, 800)]
+    [InlineData(1120, 700)]
+    public void The_warning_about_a_run_blocks_everything_else_and_Escape_cancels(int width, int height)
+    {
+        AddTypicalMods(); app.AddLauncher(); app.AddSave("11");
+        File.WriteAllText(Path.Combine(app.Game.Paths.SteamDir!, "userdata", "11", "250900", "remote", "rep+gamestate1.dat"), "run");
+        var (window, vm) = Show(width, height);
+        foreach (var mod in vm.Mods.Where(m => m.Enabled).Take(8).ToList()) vm.SetEnabled(mod, false);
+        Click(window, Named(window, "PlayButton"));
+        Assert.NotNull(vm.RunWarning); Assert.Empty(app.Started);
+        Shot.Save(window, $"run-warning-{width}");
+        Assert.True(Named(window, "PutModsBackButton").IsFocused);
+        Assert.False(Named(window, "PlayButton").IsEffectivelyEnabled);
+        Assert.False(All<HeartSwitch>(window)[0].IsEffectivelyEnabled);
+        Press(window, PhysicalKey.Escape);
+        Assert.Null(vm.RunWarning);
+        Assert.True(Named(window, "PlayButton").IsEffectivelyEnabled);
+        Click(window, Named(window, "PlayButton")); Click(window, Named(window, "PutModsBackButton"));
+        Assert.Null(vm.RunWarning); Assert.Empty(app.Started);
+        Assert.Equal(22, vm.Mods.Count(m => m.Enabled));
+    }
+
+    [AvaloniaFact]
+    public void Restoring_asks_first_and_offers_only_the_run()
+    {
+        app.Game.AddMod("a"); app.AddSave("11"); var run = Path.Combine(app.Game.Paths.SteamDir!, "userdata", "11", "250900", "remote", "rep+gamestate1.dat");
+        File.WriteAllText(run, "run");
+        var (window, vm) = Show();
+        vm.BackupsPage.BackUpNowCommand.Execute(null); File.Delete(run);
+        vm.CurrentPage = "backups"; vm.Notice = null; Dispatcher.UIThread.RunJobs();
+        Click(window, All<Button>(window).Single(b => b.Content as string == "Restore"));
+        Assert.False(File.Exists(run));
+        Shot.Save(window, "restore");
+        Click(window, Named(window, "RestoreRunButton"));
+        Assert.Equal("run", File.ReadAllText(run));
+        Assert.DoesNotContain(All<Button>(window), b => b.Name == "RestoreRunButton");
+    }
+
+    [AvaloniaFact]
+    public void Without_the_launcher_the_page_offers_to_get_it()
+    {
+        var (window, vm) = Show();
+        vm.CurrentPage = "repentogon"; Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain(All<Button>(window), b => b.Name is "OpenLauncherButton" or "UpdateButton");
+        Click(window, Named(window, "FindLauncherButton"));
+        Shot.Save(window, "launcher-offer");
+        Assert.False(vm.RepentogonPage.HasLauncher);
+        Click(window, Named(window, "DownloadLauncherButton"));
+        Assert.True(vm.RepentogonPage.HasLauncher);
+        Assert.Contains(All<Button>(window), b => b.Name == "UpdateButton");
+    }
+
+    [AvaloniaFact]
+    public void Progress_shows_by_the_Play_button_and_Play_waits()
+    {
+        app.AddLauncher();
+        var (window, vm) = Show();
+        Click(window, Named(window, "PlayButton"));
+        app.Launcher.Running = true; app.LauncherSays("[MODUPDATER] Found 2 subscribed items."); vm.CheckGame(); Dispatcher.UIThread.RunJobs();
+        Assert.Contains(All<TextBlock>(window), t => t.Text == "Updating mods");
+        Assert.False(Named(window, "PlayButton").IsEffectivelyEnabled);
+        Shot.Save(window, "launching");
+        app.Launcher.Running = false; app.Isaac.Running = true; vm.CheckGame(); app.Isaac.Running = false; vm.CheckGame(); Dispatcher.UIThread.RunJobs();
+        Assert.True(Named(window, "PlayButton").IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Memory_changes_only_by_choosing_and_goes_back_if_refused()
+    {
+        app.AddLauncher(); var ini = Path.Combine(app.Game.Paths.DocsDir, "..", "repentogon_launcher.ini");
+        File.WriteAllText(ini, "[Vanilla]\nLuaHeapSize = 1024M\n");
+        var (window, vm) = Show();
+        vm.CurrentPage = "repentogon"; Dispatcher.UIThread.RunJobs();
+        var box = All<ComboBox>(window).Single(b => b.Name == "LuaMemoryBox");
+        void PickNext() { box.BringIntoView(); box.Focus(); Press(window, PhysicalKey.ArrowDown); Press(window, PhysicalKey.ArrowDown); Press(window, PhysicalKey.Enter); }
+        app.Launcher.Running = true; PickNext();
+        Assert.Contains("1024M", File.ReadAllText(ini)); Assert.Equal(vm.RepentogonPage.LuaMemory, box.SelectedItem);
+        app.Launcher.Running = false; PickNext();
+        Assert.Contains("2048M", File.ReadAllText(ini)); Assert.Equal(vm.RepentogonPage.LuaMemory, box.SelectedItem);
+        vm.Notice = null; foreach (var scroll in All<ScrollViewer>(window)) scroll.ScrollToEnd(); Dispatcher.UIThread.RunJobs();
+        Shot.Save(window, "launcher-options");
+    }
 }

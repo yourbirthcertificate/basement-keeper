@@ -53,6 +53,18 @@ public static class Rows
     }
 }
 
+public sealed class FakeDownload : ILauncherDownload
+{
+    public bool Down;
+    public Task<LauncherRelease> Latest() => Down ? throw new IOException("No connection.") : Task.FromResult(new LauncherRelease("v9", "https://x", 21_000_000, ""));
+    public Task<string> Install(LauncherRelease release, string folder)
+    {
+        var path = Path.Combine(Directory.CreateDirectory(folder).FullName, "REPENTOGONLauncher.exe");
+        System.IO.File.WriteAllText(path, "");
+        return Task.FromResult(path);
+    }
+}
+
 /// <summary>The whole app without a window, on a made-up game.</summary>
 public sealed class AppUnderTest : IDisposable
 {
@@ -66,7 +78,21 @@ public sealed class AppUnderTest : IDisposable
 
     public MainViewModel Open() => new(new AppServices(DataDir,
         chosen => Installed || chosen == Game.Paths.GameDir ? Game.Paths : null,
-        Isaac, Launcher, TimeProvider.System, Started.Add, Dialogs, Steam, (work, then) => { work(); then(); }));
+        Isaac, Launcher, TimeProvider.System, Started.Add, Dialogs, Steam, (work, then) => { work(); then(); }, () => LauncherClosed++, Download));
+
+    public int LauncherClosed;
+    public FakeDownload Download { get; } = new();
+    public string AddLauncher()
+    {
+        var path = Path.Combine(Directory.CreateDirectory(Path.Combine(Game.Root, "launcher")).FullName, "REPENTOGONLauncher.exe");
+        System.IO.File.WriteAllText(path, "");
+        new SettingsStore(DataDir).Save(new Settings(LauncherPath: path));
+        return path;
+    }
+    public void LauncherSays(params string[] lines) => System.IO.File.WriteAllLines(Path.Combine(Game.Root, "launcher", "launcher.log"), 
+        // Like the real one: an older session comes first.
+        ["[INFO] [2020-01-01 10:00:00] Launcher started, version v1", "[INFO] [2020-01-01 10:00:01] [MODUPDATER] DONE: Updated Old mod to version 1", "[INFO] [2020-01-01 10:00:09] isaac-ng.exe exited with exit code 0",
+            $"[INFO] [{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Launcher started, version v1", .. lines.Select(l => l.StartsWith("[ERROR]", StringComparison.Ordinal) ? l : $"[INFO] [x] {l}")]);
 
     public FakeSteam Steam { get; } = new();
 
@@ -468,17 +494,17 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Play_without_launcher_asks_where_it_is_and_remembers()
+    public async Task Play_without_launcher_shows_where_to_get_it_and_remembers_a_chosen_one()
     {
         var vm = app.Open();
-        await vm.PlayCommand.ExecuteAsync(null);   // dialog cancelled
-        Assert.Empty(app.Started);
+        await vm.PlayCommand.ExecuteAsync(null);
+        Assert.Empty(app.Started); Assert.Equal("repentogon", vm.CurrentPage);
         app.Dialogs.File = Path.Combine(app.Game.Root, "REPENTOGONLauncher.exe");
         File.WriteAllText(app.Dialogs.File, "");
+        await vm.ChooseLauncherCommand.ExecuteAsync(null);
         await vm.PlayCommand.ExecuteAsync(null);
         await app.Open().PlayCommand.ExecuteAsync(null);
         Assert.Equal(2, app.Started.Count);
-        Assert.Equal(2, app.Dialogs.Asked);
     }
 
     [Fact]

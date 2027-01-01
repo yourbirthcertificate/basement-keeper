@@ -167,9 +167,9 @@ public sealed class RepentogonPageTests : IDisposable
     public async Task Update_goes_through_the_launcher()
     {
         var vm = OpenWithLauncher();
-        await vm.RepentogonPage.UpdateRepentogonCommand.ExecuteAsync(null);
+        vm.RepentogonPage.UpdateRepentogonCommand.Execute(null);
         Assert.Contains("--force-repentogon-update", Assert.Single(app.Started).Arguments);
-        await vm.RepentogonPage.OpenLauncherCommand.ExecuteAsync(null);
+        vm.RepentogonPage.OpenLauncherCommand.Execute(null);
         Assert.Empty(app.Started[1].Arguments);
     }
 

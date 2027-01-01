@@ -137,4 +137,68 @@ public sealed class SaveBackupsTests : IDisposable
         using var zip = ZipFile.OpenRead(made.Path);
         Assert.Equal(["documents/rep+persistentgamedata1.dat", "manifest.json"], zip.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
     }
+
+    string AddRepentogon(string file, string text)
+    {
+        var path = Path.Combine(game.Paths.DocsDir, "Repentogon", file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, text);
+        return path;
+    }
+
+    [Fact]
+    public void Restoring_the_run_brings_back_all_its_files_and_nothing_else()
+    {
+        var run = AddSave("11", "rep+gamestate1.dat", "run"); var progress = AddSave("11", "rep+persistentgamedata1.dat", "old");
+        var extra = AddRepentogon("BossManager/remote_gamestate1.json", "boss"); var options = AddRepentogon("options.ini", "old");
+        var made = backups.Create(game.Paths, "11", true)!;
+        Assert.True(made.HasRun);
+        File.Delete(run); File.Delete(extra); File.WriteAllText(progress, "new"); File.WriteAllText(options, "new");
+        var stray = AddRepentogon("ItemPoolManager/remote_gamestate1.json", "of another run");
+
+        var before = backups.Restore(game.Paths, "11", made, onlyRun: true)!;
+
+        Assert.Equal(("run", "boss", "new", "new"), (File.ReadAllText(run), File.ReadAllText(extra), File.ReadAllText(progress), File.ReadAllText(options)));
+        Assert.False(File.Exists(stray));
+        Assert.Equal((true, false), (before.BeforeRestore, before.HasRun));
+        backups.Restore(game.Paths, "11", before, onlyRun: false);   // undo
+        Assert.False(File.Exists(run)); Assert.True(File.Exists(stray));
+    }
+
+    [Fact]
+    public void Restoring_everything_brings_back_progress_too()
+    {
+        var progress = AddSave("11", "rep+persistentgamedata1.dat", "old");
+        var made = backups.Create(game.Paths, "11", true)!;
+        File.WriteAllText(progress, "new"); var laterRun = AddSave("11", "rep+gamestate1.dat", "later");
+        Assert.Throws<InvalidDataException>(() => backups.Restore(game.Paths, "11", made, onlyRun: true));   // it has none
+        backups.Restore(game.Paths, "11", made, onlyRun: false);
+        Assert.Equal("old", File.ReadAllText(progress));
+        Assert.False(File.Exists(laterRun));   // it belongs to the newer progress, and is in the copy made first
+    }
+
+    [Fact]
+    public void Restore_refuses_when_it_is_not_safe()
+    {
+        var file = AddSave("11", "rep+gamestate1.dat", "run");
+        var made = backups.Create(game.Paths, "11", true)!;
+        File.WriteAllText(file, "now"); AddSave("22", "rep+gamestate1.dat", "theirs");
+        Assert.Contains("another Steam account", Assert.Throws<InvalidDataException>(() => backups.Restore(game.Paths, "22", made, false)).Message);
+        isaac.Running = true;
+        Assert.Throws<GameRunningException>(() => backups.Restore(game.Paths, "11", made, false));
+        isaac.Running = false;
+        using (var zip = ZipFile.Open(made.Path, ZipArchiveMode.Update)) { zip.GetEntry("cloud/rep+gamestate1.dat")!.Delete(); using var w = new StreamWriter(zip.CreateEntry("cloud/rep+gamestate1.dat").Open()); w.Write("bad"); }
+        Assert.Throws<InvalidDataException>(() => backups.Restore(game.Paths, "11", made, false));
+        Assert.Equal("now", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void A_restore_that_fails_halfway_changes_nothing()
+    {
+        var a = AddSave("11", "a.dat", "old"); var b = AddSave("11", "b.dat", "old");
+        var made = backups.Create(game.Paths, "11", true)!;
+        File.WriteAllText(a, "new"); File.WriteAllText(b, "new");
+        using (File.Open(b, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<Exception>(() => backups.Restore(game.Paths, "11", made, false));
+        Assert.Equal(("new", "new"), (File.ReadAllText(a), File.ReadAllText(b)));
+    }
 }

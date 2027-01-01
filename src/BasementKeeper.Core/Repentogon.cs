@@ -19,7 +19,7 @@ public sealed partial class Repentogon(string dataDir, IGameProcess isaac, IGame
         new(OptionOwner.Launcher, "Repentogon", "Update", true, "Keep REPENTOGON up to date", "The launcher looks for a new version each time it starts."),
         new(OptionOwner.Launcher, "Repentogon", "UnstableUpdates", false, "Get unfinished versions", "Installs test versions before they are released.",
             "Test versions crash more often, and mods may break. The REPENTOGON team doesn't recommend them for most players."),
-        new(OptionOwner.Launcher, "General", "StealthMode", false, "Skip the launcher window", "Play starts Isaac straight away. The launcher only shows up if something goes wrong."),
+        new(OptionOwner.Launcher, "General", "StealthMode", false, "Start Isaac when the launcher opens", "Only matters when you open the launcher yourself. Play in this app always starts Isaac straight away."),
         new(OptionOwner.Launcher, "Repentogon", "SkipUpdateMods", false, "Don't update mods before playing", "Starts faster, but mods stay at the version you have."),
         new(OptionOwner.Launcher, "Repentogon", "SkipWaitModDownloads", false, "Don't wait for mod downloads", "Isaac starts while Steam is still downloading mods, so those may be missing."),
         new(OptionOwner.Launcher, "Repentogon", "Console", false, "Show the developer console window", "A second window with messages for mod makers."),
@@ -62,20 +62,31 @@ public sealed partial class Repentogon(string dataDir, IGameProcess isaac, IGame
     /// <summary>Returns what puts the old value back.</summary>
     public Action Set(GamePaths paths, RepentogonOption option, bool on)
     {
-        var old = HasFile(paths, option.Owner) ? IniText.Get(FileOf(paths, option.Owner), option.Section, option.Key) : null;
-        Write(on ? "1" : "0");
-        return () => Write(old ?? (option.Default ? "1" : "0"));
+        return Set(paths, option.Owner, option.Section, option.Key, on ? "1" : "0", option.Default ? "1" : "0");
+    }
+
+    /// <summary>How much memory all mods together may use, such as 1024M. Null if the settings file doesn't exist yet.</summary>
+    public static string? LuaMemory(GamePaths paths) =>
+        HasFile(paths, OptionOwner.Launcher) ? IniText.Get(FileOf(paths, OptionOwner.Launcher), "Vanilla", "LuaHeapSize") is { Length: > 0 } size ? size : DefaultLuaMemory : null;
+    private const string DefaultLuaMemory = "1024M";
+    public Action SetLuaMemory(GamePaths paths, string size) => Set(paths, OptionOwner.Launcher, "Vanilla", "LuaHeapSize", size, DefaultLuaMemory);
+
+    private Action Set(GamePaths paths, OptionOwner owner, string section, string key, string wanted, string fallback)
+    {
+        var old = HasFile(paths, owner) ? IniText.Get(FileOf(paths, owner), section, key) : null;
+        Write(wanted);
+        return () => Write(old ?? fallback);
 
         void Write(string value)
         {
-            var file = FileOf(paths, option.Owner);
+            var file = FileOf(paths, owner);
             // Both programs write all their settings when they close, which would undo this.
-            if (option.Owner == OptionOwner.Launcher && launcher.IsRunning()) throw new GameRunningException("Close the REPENTOGON launcher first. Nothing was changed.");
-            if (option.Owner == OptionOwner.Game && isaac.IsRunning()) throw new GameRunningException();
+            if (owner == OptionOwner.Launcher && launcher.IsRunning()) throw new GameRunningException("Close the REPENTOGON launcher first. Nothing was changed.");
+            if (owner == OptionOwner.Game && isaac.IsRunning()) throw new GameRunningException();
             if (!File.Exists(file)) throw new IOException("These settings don't exist yet. Start Isaac with REPENTOGON once first.");
-            var original = Path.Combine(dataDir, "originals", option.Owner == OptionOwner.Launcher ? "repentogon_launcher.ini" : "repentogon_options.ini");
+            var original = Path.Combine(dataDir, "originals", owner == OptionOwner.Launcher ? "repentogon_launcher.ini" : "repentogon_options.ini");
             if (!File.Exists(original)) SafeFile.WriteAllBytes(original, File.ReadAllBytes(file));
-            IniText.Set(file, option.Section, option.Key, value);
+            IniText.Set(file, section, key, value);
         }
     }
 

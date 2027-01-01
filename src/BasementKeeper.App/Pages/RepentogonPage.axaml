@@ -31,8 +31,8 @@
   <Grid RowDefinitions="Auto,*" RowSpacing="14">
     <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Button Content="{Binding UpdateText}" Command="{Binding UpdateRepentogonCommand}" ToolTip.Tip="Starts the official launcher, which downloads and installs it again" />
-        <Button Classes="main" Content="Open launcher" Command="{Binding OpenLauncherCommand}" />
+        <Button Name="OpenLauncherButton" Content="Open launcher" Command="{Binding OpenLauncherCommand}" IsVisible="{Binding HasLauncher}" ToolTip.Tip="Opens the official launcher in its own window" />
+        <Button Name="UpdateButton" Classes="main" Content="{Binding UpdateText}" Command="{Binding UpdateRepentogonCommand}" IsVisible="{Binding HasLauncher}" ToolTip.Tip="Downloads REPENTOGON and installs it again" />
       </StackPanel>
       <StackPanel>
         <TextBlock Classes="h1" Text="REPENTOGON" />
@@ -40,7 +40,21 @@
       </StackPanel>
     </DockPanel>
     <ScrollViewer Grid.Row="1">
-      <Grid ColumnDefinitions="*,*" ColumnSpacing="28" Margin="0,0,14,60">
+      <StackPanel Margin="0,0,14,60" Spacing="18">
+      <Border Classes="alert pending" IsVisible="{Binding !HasLauncher}">
+        <StackPanel Spacing="8" Margin="0,4">
+          <TextBlock Classes="h2" Text="Get the official launcher first" />
+          <TextBlock TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left" Text="REPENTOGON is installed and started by its own launcher, made by the REPENTOGON team. This app runs it for you in the background." />
+          <TextBlock FontWeight="Bold" TextWrapping="Wrap" Text="{Binding OfferText}" IsVisible="{Binding Offer, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.LiveSetting="Polite" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="FindLauncherButton" Classes="main" Content="Get it from GitHub" Command="{Binding FindLauncherCommand}" IsVisible="{Binding Offer, Converter={x:Static ObjectConverters.IsNull}}" IsEnabled="{Binding !IsDownloading}" />
+            <Button Name="DownloadLauncherButton" Classes="main" Content="Download" Command="{Binding DownloadLauncherCommand}" IsVisible="{Binding Offer, Converter={x:Static ObjectConverters.IsNotNull}}" IsEnabled="{Binding !IsDownloading}" />
+            <Button Content="I already have it" Command="{Binding ChooseLauncherCommand}" />
+          </StackPanel>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsDownloading}" Height="6" Foreground="{DynamicResource Ink}" Background="{DynamicResource Line}" AutomationProperties.Name="Downloading" />
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
         <StackPanel>
           <TextBlock Classes="h2" Text="Launcher" />
           <TextBlock Classes="line" Margin="0,0,0,6" TextWrapping="Wrap" Text="The same switches as in the official launcher." />
@@ -48,6 +62,19 @@
             <StackPanel>
               <TextBlock Margin="0,12" TextWrapping="Wrap" IsVisible="{Binding !HasLauncherOptions}" Text="The launcher has no settings yet. Open it once, then they show up here." />
               <ItemsControl ItemsSource="{Binding LauncherOptions}" ItemTemplate="{StaticResource Option}" IsVisible="{Binding HasLauncherOptions}" />
+              <DockPanel Margin="0,10" IsVisible="{Binding HasLauncherOptions}">
+                <c:ChoiceBox Name="LuaMemoryBox" DockPanel.Dock="Right" Classes="small" Width="160" VerticalAlignment="Center" ItemsSource="{Binding LuaMemories}" SelectedItem="{Binding LuaMemory, Mode=OneWay}"
+                             SelectionChanged="LuaMemoryPicked" AutomationProperties.Name="Memory for mods" />
+                <StackPanel>
+                  <TextBlock Classes="name" Text="Memory for mods" />
+                  <TextBlock Classes="line" TextWrapping="Wrap" Text="Raise it if Isaac says mods ran out of memory." />
+                </StackPanel>
+              </DockPanel>
+              <WrapPanel Margin="0,10" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding HasLauncher}">
+                <Button Classes="small" Content="Update the launcher" Command="{Binding UpdateLauncherCommand}" />
+                <Button Classes="small" Content="Launcher logs" Command="{Binding OpenLogsCommand}" />
+                <Button Classes="small" Content="REPENTOGON logs" Command="{Binding OpenRepentogonLogsCommand}" />
+              </WrapPanel>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -62,6 +89,7 @@
           </Border>
         </StackPanel>
       </Grid>
+      </StackPanel>
     </ScrollViewer>
   </Grid>
 </UserControl>

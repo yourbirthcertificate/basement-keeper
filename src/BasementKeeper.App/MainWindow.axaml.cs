@@ -36,6 +36,9 @@ public partial class MainWindow : Window
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ProblemCount)) ShowRooms();
+        // After the layout, because a hidden button can't take focus.
+        if (e.PropertyName == nameof(MainViewModel.RunWarning))
+            Dispatcher.UIThread.Post(() => (model?.RunWarning is not { } warning ? PlayButton : warning.CanPutBack ? PutModsBackButton : CancelPlayButton).Focus(), DispatcherPriority.Loaded);
         if (e.PropertyName == nameof(MainViewModel.Notice)) { noticeTime.Stop(); if (model!.Notice is not null) noticeTime.Start(); }
     }
 
