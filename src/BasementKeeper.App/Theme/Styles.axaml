@@ -189,11 +189,11 @@
     <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
   </Style>
   <Style Selector="TextBlock.line.note">
-    <Setter Property="Foreground" Value="{DynamicResource Soul}" />
+    <Setter Property="Foreground" Value="{DynamicResource SoulText}" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.line.bad">
-    <Setter Property="Foreground" Value="{DynamicResource Blood}" />
+    <Setter Property="Foreground" Value="{DynamicResource BloodText}" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="Border.issue">

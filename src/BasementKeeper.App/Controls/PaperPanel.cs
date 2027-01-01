@@ -99,26 +99,27 @@ public class PaperPanel : Decorator
         }
     }
 
+    /// <summary>Dried spills: an uneven shape, a little darker than the paper, with a thin rim where the liquid stopped.</summary>
     private void DrawStains(DrawingContext context, Size size)
     {
         var diagonal = Math.Sqrt(size.Width * size.Width + size.Height * size.Height);
-        Stain(0.92, 0.08, 0.16, Color.FromArgb(72, 120, 70, 25), 11);
-        Stain(0.04, 0.96, 0.21, Color.FromArgb(90, 95, 50, 18), 12);
+        Stain(0.97, 0.06, 0.085, 11);
+        Stain(0.86, 0.035, 0.014, 12);
+        Stain(0.965, 0.25, 0.010, 13);
+        Stain(0.03, 0.95, 0.10, 14);
+        Stain(0.145, 0.955, 0.016, 15);
+        Stain(0.185, 0.975, 0.007, 16);
 
-        void Stain(double x, double y, double radius, Color color, int salt)
+        void Stain(double x, double y, double radius, int salt)
         {
-            x += (Noise.At(salt, 0, Seed) - 0.5) * 0.06;
-            y += (Noise.At(salt, 1, Seed) - 0.5) * 0.06;
-            var center = new RelativePoint(x, y, RelativeUnit.Relative);
-            var reach = new RelativeScalar(radius * diagonal, RelativeUnit.Absolute);
-            context.FillRectangle(new RadialGradientBrush
+            var center = new Point((x + (Noise.At(salt, 0, Seed) - 0.5) * 0.02) * size.Width, (y + (Noise.At(salt, 1, Seed) - 0.5) * 0.02) * size.Height);
+            var shape = new PolylineGeometry([.. Enumerable.Range(0, 120).Select(i =>
             {
-                Center = center,
-                GradientOrigin = center,
-                RadiusX = reach,
-                RadiusY = reach,
-                GradientStops = { new(color, 0), new(Color.FromArgb(0, color.R, color.G, color.B), 1) },
-            }, new Rect(size));
+                var way = new Vector(Math.Cos(i * Math.PI / 60), Math.Sin(i * Math.PI / 60));
+                var wobble = 0.7 + 0.45 * Noise.Smooth(way.X * 1.5 + 9, way.Y * 1.5 + 9, Seed * 17 + salt) + 0.15 * Noise.Smooth(way.X * 5 + 9, way.Y * 5 + 9, Seed * 17 + salt);
+                return center + way * radius * diagonal * wobble;
+            })], true);
+            context.DrawGeometry(new SolidColorBrush(Color.FromArgb(18, 110, 60, 20)), new Pen(new SolidColorBrush(Color.FromArgb(38, 110, 60, 20)), 2.5), shape);
         }
     }
 

@@ -13,9 +13,12 @@
   <SolidColorBrush x:Key="PaperHover" Color="#ecdcba" />
   <SolidColorBrush x:Key="PaperField" Color="#e6d7b6" />
   <SolidColorBrush x:Key="Ink" Color="#25160f" />
-  <SolidColorBrush x:Key="InkSoft" Color="#553e2e" />
+  <SolidColorBrush x:Key="InkSoft" Color="#463022" />
   <SolidColorBrush x:Key="InkHover" Color="#43291d" />
   <SolidColorBrush x:Key="Blood" Color="#8e1616" />
+  <!-- Blood and Soul are too light for small text on stained paper. -->
+  <SolidColorBrush x:Key="BloodText" Color="#6e0c0c" />
+  <SolidColorBrush x:Key="SoulText" Color="#193a4f" />
   <SolidColorBrush x:Key="BloodHover" Color="#a51d1d" />
   <SolidColorBrush x:Key="BloodDark" Color="#3b0808" />
   <SolidColorBrush x:Key="Badge" Color="#b32020" />
