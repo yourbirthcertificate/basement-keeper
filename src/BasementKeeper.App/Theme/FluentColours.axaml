@@ -1,0 +1,106 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Replaces the colours that the Fluent templates look up by name. Palette.axaml must be merged first. -->
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="avares://BasementKeeper.App/Theme/Palette.axaml" />
+  </ResourceDictionary.MergedDictionaries>
+
+  <!-- Text boxes -->
+  <StaticResource x:Key="TextControlBackground" ResourceKey="PaperField" />
+  <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="PaperHover" />
+  <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="PaperHover" />
+  <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="PaperField" />
+  <StaticResource x:Key="TextControlBorderBrush" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlForeground" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="InkSoft" />
+  <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="Soul" />
+  <StaticResource x:Key="TextControlButtonForeground" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlButtonForegroundPointerOver" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlButtonForegroundPressed" ResourceKey="OnInk" />
+  <StaticResource x:Key="TextControlButtonBackgroundPressed" ResourceKey="Ink" />
+  <StaticResource x:Key="TextControlButtonBackgroundPointerOver" ResourceKey="Hover" />
+  <Thickness x:Key="TextControlBorderThemeThickness">2</Thickness>
+  <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+  <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+
+  <!-- Dropdowns -->
+  <StaticResource x:Key="ComboBoxBackground" ResourceKey="PaperField" />
+  <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="PaperHover" />
+  <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="PaperHover" />
+  <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="PaperField" />
+  <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="Ink" />
+  <!-- The focus ring marks focus, so the inner highlight stays off. -->
+  <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="Transparent" />
+  <StaticResource x:Key="ComboBoxForeground" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxForegroundFocused" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxForegroundFocusedPressed" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxPlaceHolderForeground" ResourceKey="InkSoft" />
+  <StaticResource x:Key="ComboBoxPlaceHolderForegroundFocusedPressed" ResourceKey="InkSoft" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForegroundFocused" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForegroundFocusedPressed" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxDropDownGlyphForegroundDisabled" ResourceKey="Ink" />
+  <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="Transparent" />
+
+  <!-- Dropdown list -->
+  <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="PaperField" />
+  <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxItemForeground" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="Paper" />
+  <StaticResource x:Key="ComboBoxItemForegroundPointerOver" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="Paper" />
+  <StaticResource x:Key="ComboBoxItemForegroundPressed" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxItemForegroundDisabled" ResourceKey="Line" />
+  <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxItemBackgroundSelectedDisabled" ResourceKey="Ink" />
+  <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="InkHover" />
+  <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="OnInk" />
+  <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="OnInk" />
+  <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="OnInk" />
+  <StaticResource x:Key="ComboBoxItemForegroundSelectedDisabled" ResourceKey="OnInk" />
+  <Thickness x:Key="ComboBoxDropdownBorderThickness">2</Thickness>
+  <Thickness x:Key="ComboBoxDropdownBorderPadding">0</Thickness>
+  <Thickness x:Key="ComboBoxDropdownContentMargin">0</Thickness>
+  <CornerRadius x:Key="OverlayCornerRadius">4</CornerRadius>
+
+  <!-- Scroll bars -->
+  <StaticResource x:Key="ScrollBarPanningThumbBackground" ResourceKey="InkSoft" />
+  <StaticResource x:Key="ScrollBarThumbBackgroundColor" ResourceKey="InkSoft" />
+  <StaticResource x:Key="ScrollBarThumbFillPointerOver" ResourceKey="Ink" />
+  <StaticResource x:Key="ScrollBarThumbFillPressed" ResourceKey="Ink" />
+  <StaticResource x:Key="ScrollBarThumbFillDisabled" ResourceKey="Line" />
+  <StaticResource x:Key="ScrollBarTrackFill" ResourceKey="Hover" />
+  <StaticResource x:Key="ScrollBarTrackFillPointerOver" ResourceKey="Hover" />
+  <StaticResource x:Key="ScrollBarButtonArrowForeground" ResourceKey="InkSoft" />
+  <StaticResource x:Key="ScrollBarButtonArrowForegroundPointerOver" ResourceKey="Ink" />
+  <StaticResource x:Key="ScrollBarButtonArrowForegroundPressed" ResourceKey="OnInk" />
+  <StaticResource x:Key="ScrollBarButtonArrowForegroundDisabled" ResourceKey="Line" />
+  <StaticResource x:Key="ScrollBarButtonBackgroundPointerOver" ResourceKey="Hover" />
+  <StaticResource x:Key="ScrollBarButtonBackgroundPressed" ResourceKey="Ink" />
+  <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+  <SolidColorBrush x:Key="ScrollBarBackgroundPointerOver" Color="Transparent" />
+  <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
+  <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="Transparent" />
+  <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="Transparent" />
+  <SolidColorBrush x:Key="ScrollBarButtonBackgroundDisabled" Color="Transparent" />
+  <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+
+  <!-- Tooltips -->
+  <StaticResource x:Key="ToolTipBackground" ResourceKey="WallDark" />
+  <StaticResource x:Key="ToolTipForeground" ResourceKey="OnInk" />
+  <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="RoomLit" />
+
+  <!-- Everything else that follows the window font -->
+  <StaticResource x:Key="ContentControlThemeFontFamily" ResourceKey="BodyFont" />
+</ResourceDictionary>

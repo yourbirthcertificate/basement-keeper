@@ -1,0 +1,64 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:BasementKeeper.App.Controls">
+  <ControlTheme x:Key="RoomTheme" TargetType="ListBoxItem" x:DataType="c:RoomItem">
+    <Setter Property="Foreground" Value="{DynamicResource OnWall}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <!-- Doors and badges reach outside their own room. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Background="Transparent">
+          <Panel Width="50" Height="38" Margin="0,0,0,9">
+            <!-- The door down to the next room -->
+            <Path Name="Door" Width="14" Height="13" Margin="0,0,0,-11" VerticalAlignment="Bottom"
+                  Data="M0.6 0 13.2 0 12.6 13 0 13Z" Fill="{DynamicResource RoomEdge}" />
+            <Path Name="Cell" Data="M2.6 3.4 12 2 27 2.6 46.8 1.8 48.4 4.4 47.8 18 48.5 34 46 36.3 25 35.8 4.4 36.4 1.8 34.2 2.3 20Z"
+                  Fill="{DynamicResource Room}" Stroke="{DynamicResource RoomEdge}" StrokeThickness="3" StrokeJoin="Round" />
+            <Path Name="Icon" Width="24" Height="24" Data="{Binding Icon}" Stroke="{DynamicResource RoomIcon}"
+                  StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round" />
+            <Border Classes="count" IsVisible="{Binding HasCount}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,-7,-9,0" MinWidth="20" Height="20" CornerRadius="10" Padding="5,0"
+                    Background="{DynamicResource Badge}">
+              <TextBlock Text="{Binding Count}" Foreground="White" FontSize="13" FontWeight="Bold"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Panel>
+          <TextBlock Name="Label" Grid.Column="1" Margin="0,0,0,9" Text="{Binding Label}" VerticalAlignment="Center"
+                     FontFamily="{DynamicResource HeadFontRegular}" FontSize="20" TextTrimming="CharacterEllipsis" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:nth-last-child(1) /template/ Path#Door">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Path#Cell">
+      <Setter Property="Stroke" Value="{DynamicResource RoomEdgeHover}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Foreground" Value="{DynamicResource RoomLitEdge}" />
+      <Style Selector="^ /template/ Path#Cell">
+        <Setter Property="Fill" Value="{DynamicResource RoomLit}" />
+        <Setter Property="Stroke" Value="{DynamicResource RoomLitEdge}" />
+      </Style>
+      <Style Selector="^ /template/ Path#Icon">
+        <Setter Property="Stroke" Value="{DynamicResource Ink}" />
+      </Style>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:RoomNav}" TargetType="c:RoomNav">
+    <Setter Property="ItemContainerTheme" Value="{StaticResource RoomTheme}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ScrollViewer Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <!-- Room for badges and focus rings, which reach outside their own box -->
+          <Border Padding="6,8">
+            <ItemsPresenter Name="PART_ItemsPresenter" />
+          </Border>
+        </ScrollViewer>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

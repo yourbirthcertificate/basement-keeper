@@ -1,0 +1,41 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Avalonia reads the word "Solid" in a family name as a very heavy weight, so one family for both files
+       always gives Black. Each weight therefore points at its own file. -->
+  <FontFamily x:Key="HeadFontRegular">avares://BasementKeeper.App/Assets/Fonts/LondrinaSolid-Regular.ttf#Londrina Solid</FontFamily>
+  <FontFamily x:Key="HeadFontBlack">avares://BasementKeeper.App/Assets/Fonts/LondrinaSolid-Black.ttf#Londrina Solid</FontFamily>
+  <FontFamily x:Key="BodyFont">avares://BasementKeeper.App/Assets/Fonts#Atkinson Hyperlegible</FontFamily>
+
+  <SolidColorBrush x:Key="Wall" Color="#4a352b" />
+  <SolidColorBrush x:Key="WallDark" Color="#231712" />
+  <SolidColorBrush x:Key="Paper" Color="#cdb78f" />
+  <SolidColorBrush x:Key="PaperLit" Color="#dccaa6" />
+  <SolidColorBrush x:Key="PaperHover" Color="#ecdcba" />
+  <SolidColorBrush x:Key="PaperField" Color="#e6d7b6" />
+  <SolidColorBrush x:Key="Ink" Color="#25160f" />
+  <SolidColorBrush x:Key="InkSoft" Color="#553e2e" />
+  <SolidColorBrush x:Key="InkHover" Color="#43291d" />
+  <SolidColorBrush x:Key="Blood" Color="#8e1616" />
+  <SolidColorBrush x:Key="BloodHover" Color="#a51d1d" />
+  <SolidColorBrush x:Key="BloodDark" Color="#3b0808" />
+  <SolidColorBrush x:Key="Badge" Color="#b32020" />
+  <SolidColorBrush x:Key="Soul" Color="#2c546e" />
+  <SolidColorBrush x:Key="Moss" Color="#3f5a1f" />
+  <SolidColorBrush x:Key="Line" Color="#8b7150" />
+  <SolidColorBrush x:Key="Hover" Color="#24462814" />
+
+  <!-- Text on dark surfaces -->
+  <SolidColorBrush x:Key="OnInk" Color="#f3e3c0" />
+  <SolidColorBrush x:Key="OnBlood" Color="#fff1d9" />
+  <SolidColorBrush x:Key="OnMoss" Color="#f5f6df" />
+  <SolidColorBrush x:Key="OnWall" Color="#ecdcb8" />
+
+  <!-- The rooms and controls that sit on the wall -->
+  <SolidColorBrush x:Key="Room" Color="#1b110d" />
+  <SolidColorBrush x:Key="RoomEdge" Color="#7d6350" />
+  <SolidColorBrush x:Key="RoomEdgeHover" Color="#bb9b7b" />
+  <SolidColorBrush x:Key="RoomIcon" Color="#b99c7c" />
+  <SolidColorBrush x:Key="RoomLit" Color="#e9d6ab" />
+  <SolidColorBrush x:Key="RoomLitEdge" Color="#fff3d0" />
+  <SolidColorBrush x:Key="WallFocus" Color="#f0dcae" />
+</ResourceDictionary>

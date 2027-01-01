@@ -1,0 +1,87 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- These replace the Fluent button themes, whose grey and accent states would otherwise show through. -->
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+    <Setter Property="Background" Value="{DynamicResource PaperLit}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="CornerRadius" Value="11,6,12,5" />
+    <Setter Property="Padding" Value="13,6" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <!-- The focus ring sits outside the button. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          Padding="{TemplateBinding Padding}"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                          RecognizesAccessKey="True" />
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource PaperHover}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="translateY(1px)" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <Style Selector="^.main">
+      <Setter Property="Background" Value="{DynamicResource Ink}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnInk}" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InkHover}" />
+      </Style>
+    </Style>
+    <Style Selector="^.red">
+      <Setter Property="Background" Value="{DynamicResource Blood}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnBlood}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BloodDark}" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BloodHover}" />
+      </Style>
+    </Style>
+    <Style Selector="^.quiet">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Hover}" />
+      </Style>
+    </Style>
+    <Style Selector="^.chip">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="10,6" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Hover}" />
+      </Style>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type Button}}">
+    <Style Selector="^:checked">
+      <Setter Property="Background" Value="{DynamicResource Ink}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnInk}" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource InkHover}" />
+      </Style>
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

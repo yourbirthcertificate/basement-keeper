@@ -1,0 +1,131 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:BasementKeeper.App.Controls">
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{DynamicResource BodyFont}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="Background" Value="{DynamicResource WallDark}" />
+  </Style>
+  <Style Selector="c|PaperPanel">
+    <Setter Property="Fill" Value="{DynamicResource Paper}" />
+    <Setter Property="Edge" Value="{DynamicResource Ink}" />
+  </Style>
+
+  <!-- Keyboard focus: soul blue on paper, cream on the wall.
+       The Panel is needed: a negative margin on the root also shifts the clip of a surrounding ScrollViewer. -->
+  <Style Selector=":is(Control)">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Panel>
+          <Border Margin="-5" BorderThickness="3" CornerRadius="9" BorderBrush="{DynamicResource Soul}" />
+        </Panel>
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector=":is(Control).wall :is(Control)">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Panel>
+          <Border Margin="-5" BorderThickness="3" CornerRadius="9" BorderBrush="{DynamicResource WallFocus}" />
+        </Panel>
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <!-- Text -->
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontFamily" Value="{DynamicResource HeadFontBlack}" />
+    <Setter Property="FontWeight" Value="Black" />
+    <Setter Property="FontSize" Value="40" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="1" />
+  </Style>
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontFamily" Value="{DynamicResource HeadFontBlack}" />
+    <Setter Property="FontWeight" Value="Black" />
+    <Setter Property="FontSize" Value="23" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="2" />
+  </Style>
+  <Style Selector="TextBlock.soft">
+    <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
+  </Style>
+
+  <Style Selector="c|HeartSwitch:disabled, TextBox:disabled, ComboBox:disabled">
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+  <Style Selector="c|HeartSwitch">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <!-- Fields -->
+  <Style Selector="TextBox, ComboBox">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="10,7" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource OnBlood}" />
+  </Style>
+  <!-- A clicked field shows focus too, which the keyboard ring does not. -->
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource Soul}" />
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <!-- A dropdown on the wall is dark -->
+  <Style Selector=":is(Control).wall ComboBox">
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector=":is(Control).wall ComboBox /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource Room}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource RoomEdge}" />
+  </Style>
+  <Style Selector=":is(Control).wall ComboBox:pointerover /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource RoomEdgeHover}" />
+  </Style>
+  <Style Selector=":is(Control).wall ComboBox /template/ ContentControl#ContentPresenter, :is(Control).wall ComboBox /template/ TextBlock#PlaceholderTextBlock">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OnWall}" />
+  </Style>
+  <Style Selector=":is(Control).wall ComboBox /template/ PathIcon#DropDownGlyph">
+    <Setter Property="Foreground" Value="{DynamicResource OnWall}" />
+  </Style>
+
+  <Style Selector="ScrollViewer">
+    <Setter Property="AllowAutoHide" Value="False" />
+  </Style>
+
+  <!-- Tags: a Border with one TextBlock -->
+  <Style Selector="Border.tag">
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextElement.FontSize" Value="13" />
+    <Setter Property="TextElement.FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Border.tag.bad">
+    <Setter Property="Background" Value="{DynamicResource Blood}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OnBlood}" />
+  </Style>
+  <Style Selector="Border.tag.ok">
+    <Setter Property="Background" Value="{DynamicResource Moss}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource OnMoss}" />
+  </Style>
+  <Style Selector="Border.tag.dim">
+    <Setter Property="BorderBrush" Value="{DynamicResource InkSoft}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="Padding" Value="7,1" />
+  </Style>
+</Styles>
