@@ -14,7 +14,7 @@ public sealed class IsaacProcess : IGameProcess
     }
 }
 
-public sealed class GameRunningException() : Exception("Close Isaac first. Nothing was changed.");
+public sealed class GameRunningException(string message = "Close Isaac first. Nothing was changed.") : Exception(message);
 
 /// <summary>Every write to the game's files asks this first.</summary>
 public sealed class WriteGuard(IGameProcess game)
