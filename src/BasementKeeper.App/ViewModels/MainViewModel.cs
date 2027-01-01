@@ -22,6 +22,7 @@ public sealed partial class MainViewModel : ObservableObject
         Toggler = new ModToggler(guard);
         Saves = new SaveBackups(services.DataDir, guard, services.Clock);
         Ignored = new IgnoredFindings(services.DataDir);
+        Order = new LoadOrder(services.DataDir, guard, CommunityRules.BuiltIn);
         ModsPage = new ModsViewModel(this);
         DiagnosePage = new DiagnoseViewModel(this);
         BackupsPage = new BackupsViewModel(this);
@@ -35,6 +36,7 @@ public sealed partial class MainViewModel : ObservableObject
     internal ModToggler Toggler { get; }
     internal SaveBackups Saves { get; }
     internal IgnoredFindings Ignored { get; }
+    internal LoadOrder Order { get; }
     internal Settings Settings { get; private set; }
     internal GamePaths? Paths { get; private set; }
     internal IReadOnlyList<Mod> Mods { get; private set; } = [];
@@ -59,12 +61,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (value == Settings.Mode) return;
         Remember(s => s with { Mode = value });
-        ModsPage.ProfileMayHaveChanged();
+        ModsPage.Update();
     }
 
     public void Refresh() => Try(() =>
     {
-        Mods = Paths is null ? [] : ModScanner.Scan(Paths.ModsDir);
+        Mods = Paths is null ? [] : Order.WithOwnNames(ModScanner.Scan(Paths.ModsDir));
         ReadLog();
         Problems = [.. Report?.Findings.Where(f => f.Mod is not { Enabled: false } && !Ignored.IsIgnored(Report.Started, f)) ?? []];
         ProblemCount = Problems.Count;
@@ -79,8 +81,6 @@ public sealed partial class MainViewModel : ObservableObject
         try { if (Paths is not null) Report = LogReader.Read(Path.Combine(Paths.DocsDir, "log.txt"), Mods); }
         catch (Exception e) when (IsExpected(e)) { LogIsLocked = true; }
     }
-
-    partial void OnCurrentPageChanged(string value) => ModsPage.ForgetSwitched();
 
     /// <summary>Called on a timer, so the log is read again as soon as Isaac closes.</summary>
     public void CheckGame()
@@ -158,7 +158,9 @@ public sealed partial class MainViewModel : ObservableObject
         var done = Try(() => Toggler.Set(mod, on));
         if (!done && !Directory.Exists(mod.FullPath)) Notice = new Notice($"{mod.DisplayName} is no longer in the mods folder.");
         Refresh();
-        if (done) Notice = new Notice($"{mod.DisplayName} is {(on ? "on" : "off")}", () => { Try(() => Toggler.Set(mod, !on)); Refresh(); });
+        var neededBy = on ? [] : ModsPage.NeededBy(mod).Where(m => m.Enabled).Select(m => m.DisplayName).ToList();
+        var text = $"{mod.DisplayName} is {(on ? "on" : "off")}" + (neededBy.Count switch { 0 => "", 1 => $". {neededBy[0]} needs it.", var n => $". {n} mods need it." });
+        if (done) Notice = new Notice(text, () => { Try(() => Toggler.Set(mod, !on)); Refresh(); });
     }
 
     internal void Remember(Func<Settings, Settings> change)

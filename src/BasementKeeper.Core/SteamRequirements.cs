@@ -10,8 +10,10 @@ public sealed record RequirementEntry(IReadOnlyList<RequiredItem> Items, DateTim
 public sealed record RequirementCheck(int Checked, string? Problem);
 
 /// <summary>"Required items" from the mods' public Workshop pages, kept on disk. Only asks Steam when told to.</summary>
-public sealed partial class SteamRequirements(string dataDir, HttpClient http, TimeProvider clock)
+public sealed partial class SteamRequirements(string dataDir, HttpClient http, TimeProvider clock, TimeSpan pause)
 {
+    private static readonly TimeSpan FreshFor = TimeSpan.FromDays(7);
+    private const int RestFactor = 25, MostRests = 6;
     public const string RepentogonId = "3127536138";
     private readonly string file = Path.Combine(dataDir, "requirements.json");
     private Dictionary<string, RequirementEntry>? known;
@@ -37,36 +39,47 @@ public sealed partial class SteamRequirements(string dataDir, HttpClient http, T
         return items;
     }
 
-    public async Task<RequirementCheck> Check(IReadOnlyList<Mod> mods, Action<int>? progress, CancellationToken stop)
+    /// <summary>The mods to ask about: never asked first, in the given order, then answers older than a week.</summary>
+    public IReadOnlyList<Mod> Waiting(IEnumerable<Mod> mods) =>
+        [.. mods.Where(m => m.WorkshopId is { Length: > 0 } id && id.All(char.IsAsciiDigit)).DistinctBy(m => m.WorkshopId)
+            .Where(m => !Known.TryGetValue(m.WorkshopId!, out var e) || clock.GetUtcNow() - e.Checked > FreshFor).OrderBy(m => Known.ContainsKey(m.WorkshopId!))];
+
+    /// <summary>Asks one page at a time, because Steam refuses after about 20 quick ones. Then it rests and goes on. Every answer is saved at once.</summary>
+    /// <param name="progress">Gets how many are done, and whether it is resting.</param>
+    public async Task<RequirementCheck> Check(IReadOnlyList<Mod> waiting, Action<int, bool>? progress, CancellationToken stop)
     {
-        var ids = mods.Select(m => m.WorkshopId).OfType<string>().Where(id => id.Length > 0 && id.All(char.IsAsciiDigit)).Distinct().ToList();
-        var fresh = new Dictionary<string, RequirementEntry>(Known);
-        string? problem = null;
-        var done = 0;
-        using var halt = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        await Parallel.ForEachAsync(ids, new ParallelOptions { MaxDegreeOfParallelism = 4 }, async (id, _) =>
+        var (done, refused) = (0, 0);
+        while (done < waiting.Count)
         {
-            if (halt.IsCancellationRequested) return;
+            var mod = waiting[done];
             try
             {
-                using var answer = await http.GetAsync($"https://steamcommunity.com/sharedfiles/filedetails/?id={id}&l=english", halt.Token);
+                if (done > 0 && refused == 0) await Task.Delay(pause, clock, stop);
+                using var answer = await http.GetAsync($"https://steamcommunity.com/sharedfiles/filedetails/?id={mod.WorkshopId}&l=english", stop);
+                if (answer.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    if (++refused > MostRests) return new RequirementCheck(done, "Steam keeps asking to slow down. Press the button again later to go on.");
+                    progress?.Invoke(done, true);
+                    var asked = answer.Headers.RetryAfter?.Delta ?? TimeSpan.Zero;
+                    await Task.Delay(asked > pause * RestFactor ? asked : pause * RestFactor, clock, stop);
+                    continue;
+                }
                 answer.EnsureSuccessStatusCode();
-                if (Parse(await answer.Content.ReadAsStringAsync(halt.Token)) is { } items)
-                    lock (fresh) fresh[id] = new RequirementEntry(items, clock.GetUtcNow());
-                var count = Interlocked.Increment(ref done);
-                progress?.Invoke(count);
+                refused = 0;
+                // A page that isn't an item means it was removed from the Workshop, so nothing is known to be required.
+                var items = Parse(await answer.Content.ReadAsStringAsync(stop)) ?? [];
+                var next = new Dictionary<string, RequirementEntry>(Known) { [mod.WorkshopId!] = new(items, clock.GetUtcNow()) };
+                JsonFile.Save(file, next);
+                known = next;
+                done++;
+                progress?.Invoke(done, false);
             }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested) { return new RequirementCheck(done, null); }
             catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
             {
-                if (!halt.IsCancellationRequested)
-                {
-                    problem = e is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } ? "Steam asks to slow down. Try again in a few minutes." : "Steam can't be reached right now.";
-                    halt.Cancel();
-                }
+                return new RequirementCheck(done, "Steam can't be reached right now.");
             }
-        });
-        JsonFile.Save(file, fresh);
-        known = fresh;
-        return new RequirementCheck(done, problem);
+        }
+        return new RequirementCheck(done, null);
     }
 }

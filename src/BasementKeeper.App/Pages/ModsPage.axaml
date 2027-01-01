@@ -1,111 +1,206 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:BasementKeeper.App.Controls"
+             xmlns:p="using:BasementKeeper.App.Pages"
              xmlns:vm="using:BasementKeeper.App.ViewModels"
              x:Class="BasementKeeper.App.Pages.ModsPage"
              x:DataType="vm:ModsViewModel">
-  <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
-    <DockPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <c:ChoiceBox Name="ProfileBox" Width="170" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile, Mode=OneWay}" SelectionChanged="ProfilePicked"
-                  PlaceholderText="Choose a profile" IsVisible="{Binding Profiles.Count}" AutomationProperties.Name="Profile" />
-        <Button Content="Save changes" Command="{Binding SaveChangesCommand}" IsVisible="{Binding ProfileChanged}" />
-        <Button Name="SaveAsNew" Content="Save as new">
-          <Button.Flyout>
-            <Flyout Placement="BottomEdgeAlignedRight">
-              <StackPanel Spacing="10" Width="260">
-                <TextBlock Text="Save the mods that are on now as a profile." TextWrapping="Wrap" />
-                <TextBox Name="ProfileName" Text="{Binding NewProfileName}" PlaceholderText="Profile name" AutomationProperties.Name="Profile name" />
-                <Button Classes="main" Content="Save profile" IsDefault="True" Click="SaveProfile" />
-              </StackPanel>
-            </Flyout>
-          </Button.Flyout>
-        </Button>
-        <Button Classes="quiet" Content="Delete" Command="{Binding DeleteProfileCommand}" IsVisible="{Binding HasProfile}"
-                AutomationProperties.Name="Delete this profile" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="12">
-        <TextBlock Classes="h1" Text="Mods" />
-        <TextBlock Name="CountText" Classes="soft" Text="{Binding Summary}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
-      </StackPanel>
-    </DockPanel>
+  <UserControl.Resources>
+    <ControlTheme x:Key="RowTheme" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}" x:DataType="vm:ModRow">
+      <Setter Property="AutomationProperties.Name" Value="{Binding SpokenName}" />
+    </ControlTheme>
+    <DataTemplate x:Key="Row" x:DataType="vm:ModRow">
+      <Grid ColumnDefinitions="Auto,42,34,*" MinHeight="46">
+        <TextBlock Classes="soft" FontSize="13" Width="24" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Number}" IsVisible="{Binding Enabled}" />
+        <c:HeartSwitch Grid.Column="1" IsChecked="{Binding Enabled, Mode=OneWay}" Command="{Binding SwitchCommand}" Label="{Binding Name}" Focusable="False" VerticalAlignment="Center" />
+        <c:ModThumb Grid.Column="2" Width="34" Height="34" Path="{Binding ThumbnailPath}" Letter="{Binding Letter}" Classes.off="{Binding !Enabled}" />
+        <StackPanel Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center">
+          <TextBlock Classes="name" Classes.off="{Binding !Enabled}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+          <TextBlock Classes="line" Classes.bad="{Binding IsBad}" Classes.note="{Binding IsOnlyNote}" Text="{Binding Line}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Line}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
 
-    <Border Grid.Row="1" Classes="alert" IsVisible="{Binding HasProblems}">
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Show me"
-                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).GoCommand}" CommandParameter="diagnose" />
-        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
-          <Run FontWeight="Bold" Text="{Binding ProblemText, Mode=OneWay}" /><Run Text=" Nothing has been turned off." />
-        </TextBlock>
+  <Panel>
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" IsEnabled="{Binding !IsReviewing}">
+      <DockPanel Margin="0,0,0,10">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <c:ChoiceBox Name="ProfileBox" Width="170" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile, Mode=OneWay}" SelectionChanged="ProfilePicked"
+                    PlaceholderText="Choose a profile" IsVisible="{Binding Profiles.Count}" AutomationProperties.Name="Profile" />
+          <Button Content="Save changes" Command="{Binding SaveChangesCommand}" IsVisible="{Binding ProfileChanged}" />
+          <Button Name="SaveAsNew" Content="Save as profile">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Spacing="10" Width="260">
+                  <TextBlock Text="Save the mods that are on now, and their order, as a profile." TextWrapping="Wrap" />
+                  <TextBox Name="ProfileName" Text="{Binding NewProfileName}" PlaceholderText="Profile name" AutomationProperties.Name="Profile name" />
+                  <Button Classes="main" Content="Save profile" IsDefault="True" Click="SaveProfile" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="quiet" Content="Delete" Command="{Binding DeleteProfileCommand}" IsVisible="{Binding HasProfile}" AutomationProperties.Name="Delete this profile" />
+        </StackPanel>
+        <TextBlock Name="PageTitle" Classes="h1" Text="Mods" HorizontalAlignment="Left" />
       </DockPanel>
-    </Border>
 
-    <DockPanel Grid.Row="2" HorizontalSpacing="10">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
-        <RadioButton Theme="{StaticResource {x:Type ToggleButton}}" GroupName="ModFilter" Classes="chip" Content="All" IsChecked="{Binding ShowAll}" />
-        <RadioButton Theme="{StaticResource {x:Type ToggleButton}}" GroupName="ModFilter" Classes="chip" Content="On" IsChecked="{Binding ShowOn}" />
-        <RadioButton Theme="{StaticResource {x:Type ToggleButton}}" GroupName="ModFilter" Classes="chip" Content="Off" IsChecked="{Binding ShowOff}" />
-        <RadioButton Theme="{StaticResource {x:Type ToggleButton}}" GroupName="ModFilter" Classes="chip" Content="Broken" IsChecked="{Binding ShowBroken}" />
+      <Border Grid.Row="1" Classes="alert" Margin="0,0,0,10" IsVisible="{Binding HasProblems}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Show me" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).GoCommand}" CommandParameter="diagnose" />
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"><Run FontWeight="Bold" Text="{Binding ProblemText, Mode=OneWay}" /><Run Text=" Nothing has been turned off." /></TextBlock>
+        </DockPanel>
+      </Border>
+
+      <Border Grid.Row="2" Name="OrderBar" Classes="alert pending" Margin="0,0,0,10" IsVisible="{Binding OrderChanged}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+            <Button Classes="quiet" Content="Discard" Command="{Binding DiscardOrderCommand}" AutomationProperties.Name="Discard the new order" />
+            <Button Name="ReviewButton" Classes="main" Content="Review and save" Command="{Binding OpenReviewCommand}" />
+          </StackPanel>
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"><Run FontWeight="Bold" Text="This order isn't saved yet." /><Run Text=" Isaac still uses the old one." /></TextBlock>
+        </DockPanel>
+      </Border>
+
+      <DockPanel Grid.Row="3" HorizontalSpacing="8" Margin="0,0,0,12">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <ToggleButton Name="WarningsChip" Classes="chip" Content="{Binding WarningsTitle}" IsChecked="{Binding OnlyWarnings}" />
+          <Button Name="CheckButton" Content="{Binding CheckText}" Command="{Binding CheckSteamCommand}" ToolTip.Tip="Looks up each mod's required items on Steam. This takes a few minutes, and you can keep using the app." />
+          <Button Name="SortButton" Classes="main" Content="Sort for me" Command="{Binding SortForMeCommand}" ToolTip.Tip="Suggests a load order from community rules and required mods" />
+        </StackPanel>
+        <TextBox Text="{Binding Query}" PlaceholderText="Search names or tags" AutomationProperties.Name="Search mods" />
+      </DockPanel>
+
+      <Grid Grid.Row="4" ColumnDefinitions="*,*,280" ColumnSpacing="16">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <c:ChoiceBox DockPanel.Dock="Right" Classes="small" ItemsSource="{Binding OnSorts}" SelectedItem="{Binding SortOn}" AutomationProperties.Name="Sort mods that are on">
+              <c:ChoiceBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static p:SortName.Instance}}" /></DataTemplate></c:ChoiceBox.ItemTemplate>
+            </c:ChoiceBox>
+            <TextBlock Name="OnHeading" Classes="h2" Text="{Binding OnTitle}" VerticalAlignment="Center" />
+          </DockPanel>
+          <Border Classes="list">
+            <ListBox Name="OnList" Classes="mods" ItemsSource="{Binding On}" SelectedItem="{Binding SelectedOn, Mode=OneWay}" SelectionChanged="Picked"
+                     ItemContainerTheme="{StaticResource RowTheme}" ItemTemplate="{StaticResource Row}" AutomationProperties.Name="Mods that are on"
+                     AutomationProperties.HelpText="Space turns a mod off. Alt with up or down changes when it loads." />
+          </Border>
+        </DockPanel>
+        <DockPanel Grid.Column="1">
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <c:ChoiceBox DockPanel.Dock="Right" Classes="small" ItemsSource="{Binding OffSorts}" SelectedItem="{Binding SortOff}" AutomationProperties.Name="Sort mods that are off">
+              <c:ChoiceBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static p:SortName.Instance}}" /></DataTemplate></c:ChoiceBox.ItemTemplate>
+            </c:ChoiceBox>
+            <TextBlock Name="OffHeading" Classes="h2" Text="{Binding OffTitle}" VerticalAlignment="Center" />
+          </DockPanel>
+          <Border Classes="list">
+            <ListBox Name="OffList" Classes="mods" ItemsSource="{Binding Off}" SelectedItem="{Binding SelectedOff, Mode=OneWay}" SelectionChanged="Picked"
+                     ItemContainerTheme="{StaticResource RowTheme}" ItemTemplate="{StaticResource Row}" AutomationProperties.Name="Mods that are off"
+                     AutomationProperties.HelpText="Space turns a mod on" />
+          </Border>
+        </DockPanel>
+
+        <c:PaperPanel Name="ModDetails" Grid.Column="2" Classes="note" Seed="7" Padding="18,18,10,18" VerticalAlignment="Top" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ScrollViewer>
+            <StackPanel Spacing="10" Margin="0,0,10,0" DataContext="{Binding Selected}">
+              <Grid ColumnDefinitions="64,*" ColumnSpacing="12">
+                <c:ModThumb Width="64" Height="64" VerticalAlignment="Top" Path="{Binding ThumbnailPath}" Letter="{Binding Letter}" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Classes="h2" FontSize="20" Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Classes="soft" FontSize="13" Text="{Binding Version, StringFormat='Version {0}'}" TextWrapping="Wrap" />
+                  <TextBlock Classes="soft" FontSize="13" Text="{Binding Kind}" />
+                </StackPanel>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Issues}" IsVisible="{Binding HasIssues}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:IssueRow">
+                    <Border Classes="issue" Classes.bad="{Binding IsBad}"><TextBlock FontSize="14" Text="{Binding Text}" TextWrapping="Wrap" /></Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Spacing="5">
+                <TextBlock FontWeight="Bold" Text="Needs" />
+                <TextBlock Classes="soft" FontSize="14" Text="Not checked yet. Press Check required mods." TextWrapping="Wrap" IsVisible="{Binding AskSteamFirst}" />
+                <TextBlock Classes="soft" FontSize="14" Text="No other mods." >
+                  <TextBlock.IsVisible><MultiBinding Converter="{x:Static BoolConverters.And}"><Binding Path="!HasRequirements" /><Binding Path="!AskSteamFirst" /></MultiBinding></TextBlock.IsVisible>
+                </TextBlock>
+                <ItemsControl ItemsSource="{Binding Requirements}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RequirementRow">
+                      <DockPanel Margin="0,2">
+                        <Button DockPanel.Dock="Right" Classes="small" Content="{Binding Fix}" IsVisible="{Binding !IsFine}" AutomationProperties.Name="{Binding SpokenFix}"
+                                Command="{Binding $parent[UserControl].((vm:ModsViewModel)DataContext).FixCommand}" CommandParameter="{Binding}" />
+                        <StackPanel>
+                          <TextBlock FontSize="14" Text="{Binding Title}" TextWrapping="Wrap" />
+                          <TextBlock Classes="line" Classes.bad="{Binding !IsFine}" Text="{Binding State}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Spacing="3" IsVisible="{Binding IsNeeded}">
+                <TextBlock FontWeight="Bold" Text="Needed by" />
+                <TextBlock FontSize="14" Text="{Binding NeededByText}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="5" IsVisible="{Binding Enabled}">
+                <TextBlock FontWeight="Bold" Text="{Binding Number, StringFormat='Loads as number {0}'}" />
+                <TextBlock Classes="soft" FontSize="14" Text="{Binding PlaceReason}" TextWrapping="Wrap" IsVisible="{Binding PlaceReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Classes="small" Content="Earlier" Command="{Binding $parent[UserControl].((vm:ModsViewModel)DataContext).EarlierCommand}" CommandParameter="{Binding}" />
+                  <Button Classes="small" Content="Later" Command="{Binding $parent[UserControl].((vm:ModsViewModel)DataContext).LaterCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </StackPanel>
+              <Button Classes="wide" Content="{Binding ToggleText}" Command="{Binding SwitchCommand}" />
+              <Button Classes="wide" Content="Open in Steam Workshop" IsVisible="{Binding WorkshopLink, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      Command="{Binding $parent[UserControl].((vm:ModsViewModel)DataContext).OpenInSteamCommand}" CommandParameter="{Binding}" />
+              <TextBlock Classes="soft" FontSize="14" Text="{Binding About}" TextWrapping="Wrap" />
+            </StackPanel>
+          </ScrollViewer>
+        </c:PaperPanel>
+      </Grid>
+
+      <StackPanel Grid.Row="4" IsVisible="{Binding NothingMatches}" Margin="8,60" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <TextBlock Classes="h2" Text="No mods match" />
+        <Button Content="Clear search" Command="{Binding ClearSearchCommand}" />
       </StackPanel>
-      <TextBox Text="{Binding Query}" PlaceholderText="Search names or tags" AutomationProperties.Name="Search mods" />
-    </DockPanel>
+      <StackPanel Grid.Row="4" IsVisible="{Binding NoMods}" Margin="8,60" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <TextBlock Classes="h2" Text="No mods yet" />
+        <TextBlock Text="Subscribe to a mod on the Steam Workshop, then start Isaac once." TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
 
-    <Grid Grid.Row="3" ColumnDefinitions="*,290" ColumnSpacing="18">
-      <Border BorderBrush="{DynamicResource Ink}" BorderThickness="0,2,0,0">
-        <Panel>
-          <ListBox Name="ModList" Classes="mods" ItemsSource="{Binding Visible}" SelectedItem="{Binding Selected}"
-                   AutomationProperties.Name="Mods" AutomationProperties.HelpText="Space switches the chosen mod on or off">
-            <ListBox.ItemContainerTheme>
-              <ControlTheme TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}" x:DataType="vm:ModRow">
-                <Setter Property="AutomationProperties.Name" Value="{Binding SpokenName}" />
-              </ControlTheme>
-            </ListBox.ItemContainerTheme>
+    <Canvas IsHitTestVisible="False">
+      <Border Name="DropLine" Height="4" CornerRadius="2" Background="{DynamicResource Blood}" IsVisible="False" />
+      <ContentControl Name="DragLabel" IsVisible="False">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ModRow">
+            <Border Classes="wall notice" Padding="12,6"><TextBlock Text="{Binding Name}" Foreground="{DynamicResource OnInk}" /></Border>
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Canvas>
+
+    <c:PaperPanel Name="ReviewPanel" Classes="note" Seed="21" Padding="28,24" Width="720" Margin="0,10" HorizontalAlignment="Center" IsVisible="{Binding IsReviewing}" KeyDown="ReviewKeyDown">
+      <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+        <TextBlock Classes="h1" FontSize="32" Text="Save this load order?" />
+        <TextBlock Grid.Row="1" Text="{Binding ReviewText}" TextWrapping="Wrap" />
+        <Border Grid.Row="2" Classes="list">
+          <ListBox Classes="mods" ItemsSource="{Binding Review}" AutomationProperties.Name="Names that change">
             <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:ModRow">
-                <Grid ColumnDefinitions="44,38,*,Auto" ColumnSpacing="10" MinHeight="50">
-                  <c:HeartSwitch IsChecked="{Binding Enabled, Mode=OneWay}" Command="{Binding SwitchCommand}" Label="{Binding Name}" Focusable="False" VerticalAlignment="Center" />
-                  <c:ModThumb Grid.Column="1" Classes="thumb" Width="38" Height="38" Path="{Binding ThumbnailPath}" Letter="{Binding Letter}"
-                              Classes.off="{Binding !Enabled}" />
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                    <TextBlock Classes="name" Classes.off="{Binding !Enabled}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="soft" FontSize="13" Text="{Binding StatusText}" />
-                  </StackPanel>
-                  <Border Grid.Column="3" Classes="tag bad" IsVisible="{Binding IsBroken}" VerticalAlignment="Center"><TextBlock Text="Broken" /></Border>
+              <DataTemplate x:DataType="vm:RenameRow">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14" MinHeight="34">
+                  <TextBlock Classes="soft" Text="{Binding From}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" FontWeight="Bold" Text="{Binding To}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <StackPanel IsVisible="{Binding NothingMatches}" Margin="8,24" Spacing="8" HorizontalAlignment="Left">
-            <TextBlock Classes="h2" Text="No mods match" />
-            <Button Content="Clear search" Command="{Binding ClearSearchCommand}" />
-          </StackPanel>
-          <StackPanel IsVisible="{Binding NoMods}" Margin="8,24" Spacing="8">
-            <TextBlock Classes="h2" Text="No mods yet" />
-            <TextBlock Text="Subscribe to a mod on the Steam Workshop, then start Isaac once." TextWrapping="Wrap" />
-          </StackPanel>
-        </Panel>
-      </Border>
-
-      <c:PaperPanel Name="ModDetails" Grid.Column="1" Classes="note" Seed="7" Padding="18,18,10,18" VerticalAlignment="Top"
-                    IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <ScrollViewer>
-          <StackPanel Spacing="9" Margin="0,0,8,0" DataContext="{Binding Selected}">
-            <c:ModThumb Classes="thumb" Width="104" Height="104" HorizontalAlignment="Left" Path="{Binding ThumbnailPath}" Letter="{Binding Letter}" />
-            <TextBlock Classes="h2" Text="{Binding Name}" TextWrapping="Wrap" />
-            <Border Classes="tag bad" HorizontalAlignment="Left" IsVisible="{Binding IsBroken}"><TextBlock Text="{Binding ProblemTitle}" /></Border>
-            <TextBlock Text="{Binding About}" TextWrapping="Wrap" />
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="3">
-              <TextBlock Classes="soft" Text="Version" /><TextBlock Grid.Column="1" FontWeight="Bold" Text="{Binding Version}" TextWrapping="Wrap" />
-              <TextBlock Grid.Row="1" Classes="soft" Text="Type" /><TextBlock Grid.Row="1" Grid.Column="1" FontWeight="Bold" Text="{Binding Kind}" />
-            </Grid>
-            <Button Classes="red wide" Content="See what went wrong" IsVisible="{Binding IsBroken}"
-                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).GoCommand}" CommandParameter="diagnose" />
-            <Button Classes="wide" Content="{Binding ToggleText}" Command="{Binding SwitchCommand}" />
-            <Button Classes="wide" Content="Open in Steam Workshop" IsVisible="{Binding WorkshopLink, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    Command="{Binding $parent[UserControl].((vm:ModsViewModel)DataContext).OpenInSteamCommand}" CommandParameter="{Binding}" />
-          </StackPanel>
-        </ScrollViewer>
-      </c:PaperPanel>
-    </Grid>
-  </Grid>
+        </Border>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+          <Button Content="Go back" Command="{Binding CloseReviewCommand}" />
+          <Button Name="SaveOrderButton" Classes="main" Content="Save order" Command="{Binding SaveOrderCommand}" />
+        </StackPanel>
+      </Grid>
+    </c:PaperPanel>
+  </Panel>
 </UserControl>

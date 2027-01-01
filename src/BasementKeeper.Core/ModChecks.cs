@@ -65,8 +65,8 @@ public sealed partial class ModChecks(CommunityRules rules, Func<Mod, IReadOnlyL
         foreach (var (a, b, files) in overlaps.Where(o => o.A.Enabled && o.B.Enabled))
         {
             var what = files.Count == 1 ? $"replace {files[0]}" : $"replace the same {files.Count} files, such as {files[0]}";
-            Add(a, new(IssueLevel.Note, $"Overlaps {b.DisplayName}", $"It and {b.DisplayName} both {what}. Only one of them will show.", b));
-            Add(b, new(IssueLevel.Note, $"Overlaps {a.DisplayName}", $"It and {a.DisplayName} both {what}. Only one of them will show.", a));
+            Add(a, new(IssueLevel.Note, $"Overlaps {b.DisplayName}", $"This mod and {b.DisplayName} both {what}. Only one version can show.", b));
+            Add(b, new(IssueLevel.Note, $"Overlaps {a.DisplayName}", $"This mod and {a.DisplayName} both {what}. Only one version can show.", a));
         }
         return found.ToDictionary(f => f.Key, f => (IReadOnlyList<Issue>)[.. f.Value.OrderByDescending(i => i.Level)], StringComparer.OrdinalIgnoreCase);
 

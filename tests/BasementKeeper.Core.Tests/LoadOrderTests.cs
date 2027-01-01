@@ -251,7 +251,7 @@ public sealed class SteamRequirementsTests : IDisposable
             </a>
         </div></div><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=1">other</a>
         """;
-    SteamRequirements Open(Func<string, HttpResponseMessage> answer) => new(Path.Combine(game.Root, "data"), new HttpClient(new Steam(answer)), TimeProvider.System);
+    SteamRequirements Open(Func<string, HttpResponseMessage> answer) => new(Path.Combine(game.Root, "data"), new HttpClient(new Steam(answer)), TimeProvider.System, TimeSpan.Zero);
 
     [Fact]
     public void Parse_reads_required_items()
@@ -267,9 +267,17 @@ public sealed class SteamRequirementsTests : IDisposable
         game.AddMod("a", id: "10"); game.AddMod("local", id: "");
         var steam = Open(_ => new() { Content = new StringContent(Page) });
         Assert.Null(steam.Of(game.Mod("a")));
-        Assert.Equal(new RequirementCheck(1, null), await steam.Check(game.Scan(), null, default));
+        Assert.Equal(new RequirementCheck(1, null), await steam.Check(steam.Waiting(game.Scan()), null, default));
+        game.AddMod("b", id: "11");
         var later = Open(_ => new(System.Net.HttpStatusCode.TooManyRequests));
-        Assert.Contains("slow down", (await later.Check(game.Scan(), null, default)).Problem);
+        Assert.Equal(["b"], later.Waiting(game.Scan()).Select(m => m.Folder));   // goes on where it stopped
+        var answers = 0;
+        var busy = Open(_ => ++answers < 4 ? new(System.Net.HttpStatusCode.TooManyRequests) : new() { Content = new StringContent(Page) });
+        var rests = 0;
+        Assert.Equal(new RequirementCheck(1, null), await busy.Check(busy.Waiting(game.Scan()), (_, resting) => rests += resting ? 1 : 0, default));
+        Assert.Equal(3, rests);
+        game.AddMod("c", id: "12"); later = Open(_ => new(System.Net.HttpStatusCode.TooManyRequests));
+        Assert.Contains("slow down", (await later.Check(later.Waiting(game.Scan()), null, default)).Problem);
         Assert.Equal(2, later.Of(game.Mod("a"))!.Count);
         Assert.Null(later.Of(game.Mod("local")));
     }

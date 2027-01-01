@@ -54,6 +54,11 @@ public sealed partial class BackupsViewModel(MainViewModel main) : ObservableObj
         });
     }
 
+    public bool HasNumberedNames => main.ModsPage.HasOwnNames;
+
+    [RelayCommand]
+    private void RestoreNames() => main.ModsPage.RestoreNames();
+
     [RelayCommand]
     private void OpenFolder() => main.Try(() =>
     {

@@ -11,9 +11,10 @@ public interface IDialogs
     void Open(string target);
 }
 
+/// <param name="InBackground">Runs the first action off the UI thread, then the second one on it.</param>
 /// <param name="Locate">Checks the given game folder, or searches Steam when it is null.</param>
 public sealed record AppServices(string DataDir, Func<string?, GamePaths?> Locate, IGameProcess Process,
-    TimeProvider Clock, Action<LaunchPlan> Start, IDialogs Dialogs);
+    TimeProvider Clock, Action<LaunchPlan> Start, IDialogs Dialogs, HttpClient Http, Action<Action, Action> InBackground, TimeSpan SteamPause);
 
 /// <summary>One short message at the bottom of the window.</summary>
 public sealed record Notice(string Text, Action? Undo = null)

@@ -31,6 +31,8 @@ public partial class App : Application
         return new AppServices(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BasementKeeper"),
             chosen => chosen is null ? GameLocator.Find(steam, documents) : GameLocator.FromGameDir(chosen, steam, documents),
-            process, TimeProvider.System, plan => GameLauncher.Start(plan, process), dialogs);
+            process, TimeProvider.System, plan => GameLauncher.Start(plan, process), dialogs,
+            new HttpClient { Timeout = TimeSpan.FromSeconds(20) },
+            async (work, then) => { await Task.Run(work); then(); }, TimeSpan.FromSeconds(3.5));
     }
 }

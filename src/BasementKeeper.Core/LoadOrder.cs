@@ -18,13 +18,19 @@ public sealed partial class LoadOrder
     private readonly WriteGuard guard;
     private readonly CommunityRules rules;
     private readonly string file;
-    private NameBook book;
+    private NameBook? loaded;
 
     public LoadOrder(string dataDir, WriteGuard guard, CommunityRules rules)
     {
         (this.guard, this.rules, file) = (guard, rules, Path.Combine(dataDir, "names.json"));
+    }
+
+    private NameBook Book => loaded ??= Load();
+
+    private NameBook Load()
+    {
         var read = JsonFile.Load(file, new NameBook([], []));
-        book = new NameBook(new(read.Mods, StringComparer.OrdinalIgnoreCase), read.Order);
+        return new NameBook(new(read.Mods, StringComparer.OrdinalIgnoreCase), read.Order);
     }
 
     [GeneratedRegex(@"^\d{3,} ")]
@@ -35,7 +41,7 @@ public sealed partial class LoadOrder
         [.. mods.OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.Folder, StringComparer.Ordinal)];
 
     public string OriginalName(Mod mod) =>
-        book.Mods.TryGetValue(mod.Folder, out var entry) && (mod.Name == entry.Written || mod.Name == entry.Original || IsNumbered(mod.Name, entry.Original)) ? entry.Original : mod.Name;
+        Book.Mods.TryGetValue(mod.Folder, out var entry) && (mod.Name == entry.Written || mod.Name == entry.Original || IsNumbered(mod.Name, entry.Original)) ? entry.Original : mod.Name;
 
     private static bool IsNumbered(string name, string original) => Number().Match(name) is { Success: true } n && name[n.Length..] == ModScanner.CleanName(original);
 
@@ -44,7 +50,7 @@ public sealed partial class LoadOrder
         [.. mods.Select(m => m with { DisplayName = ModScanner.CleanName(OriginalName(m)) }).OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
 
     /// <summary>The order the user chose last, with newer mods where the game puts them.</summary>
-    public IReadOnlyList<Mod> Chosen(IReadOnlyList<Mod> mods) => Arrange(mods, book.Order);
+    public IReadOnlyList<Mod> Chosen(IReadOnlyList<Mod> mods) => Arrange(mods, Book.Order);
 
     public static IReadOnlyList<Mod> Arrange(IReadOnlyList<Mod> mods, IReadOnlyList<string> order)
     {
@@ -73,14 +79,14 @@ public sealed partial class LoadOrder
         [.. mods.Where(CanMove).Select(m => new Rename(m, m.Name, OriginalName(m))).Where(r => r.From != r.To)];
 
     /// <summary>Forgets the chosen order and keeps what the game uses now.</summary>
-    public void KeepCurrent(IReadOnlyList<Mod> mods) => Save(book with { Order = [.. Current(mods).Select(m => m.Folder)] });
+    public void KeepCurrent(IReadOnlyList<Mod> mods) => Save(Book with { Order = [.. Current(mods).Select(m => m.Folder)] });
 
     /// <summary>Changes all the names, or puts back what was already changed and throws. Returns what undoes it.</summary>
     public Action Apply(IReadOnlyList<Rename> renames, IReadOnlyList<string> order)
     {
         guard.ThrowIfRunning();
-        var before = book;
-        var names = new Dictionary<string, NameEntry>(book.Mods, StringComparer.OrdinalIgnoreCase);
+        var before = Book;
+        var names = new Dictionary<string, NameEntry>(Book.Mods, StringComparer.OrdinalIgnoreCase);
         foreach (var r in renames)
         {
             var original = OriginalName(r.Mod with { Name = r.From });
@@ -109,12 +115,12 @@ public sealed partial class LoadOrder
                 try { step(); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { failed++; }
             }
-            Save(book with { Order = before.Order });
+            Save(Book with { Order = before.Order });
             if (failed > 0) throw new IOException($"The order couldn't be saved, and {failed} names couldn't be put back. The original names are safe in Backups.");
             throw;
         }
         return () => Apply([.. renames.Select(r => new Rename(r.Mod with { Name = r.To }, r.To, r.From))], before.Order);
     }
 
-    private void Save(NameBook next) { JsonFile.Save(file, next); book = next; }
+    private void Save(NameBook next) { JsonFile.Save(file, next); loaded = next; }
 }

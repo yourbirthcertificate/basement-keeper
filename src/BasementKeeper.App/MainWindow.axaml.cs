@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using BasementKeeper.App.Controls;
 using BasementKeeper.App.ViewModels;
@@ -37,6 +38,10 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainViewModel.ProblemCount)) ShowRooms();
         if (e.PropertyName == nameof(MainViewModel.Notice)) { noticeTime.Stop(); if (model!.Notice is not null) noticeTime.Start(); }
     }
+
+    private void Minimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void Maximize(object? sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void CloseWindow(object? sender, RoutedEventArgs e) => Close();
 
     private void ShowRooms()
     {

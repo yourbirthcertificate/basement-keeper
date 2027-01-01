@@ -71,14 +71,91 @@ public sealed class WindowTests : IDisposable
     {
         app.Game.AddMod("a"); app.Game.AddMod("b");
         var (window, vm) = Show();
-        window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "ModList").ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "OnList").ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
         Press(window, PhysicalKey.ArrowDown);
         Assert.Equal("b", vm.ModsPage.Selected!.Name);
         Press(window, PhysicalKey.Space);
         Assert.True(app.Game.Mod("a").Enabled);
         Assert.False(app.Game.Mod("b").Enabled);
-        Press(window, PhysicalKey.ArrowUp);   // focus is still in the list
+        Assert.Equal("a", vm.ModsPage.Selected!.Name);   // the list goes on with the mod that is left
+        Press(window, PhysicalKey.Space);   // focus is still in the list
+        Assert.False(app.Game.Mod("a").Enabled);
+    }
+
+    static Point At(MainWindow window, string name) { var c = All<ListBoxItem>(window).Single(i => (i.DataContext as ModRow)?.Name == name); return c.TranslatePoint(new Point(120, 10), window)!.Value; }
+    static void Drag(MainWindow window, Point from, Point to)
+    {
+        window.MouseDown(from, MouseButton.Left);
+        window.MouseMove(from + new Vector(0, 9)); window.MouseMove(to); Dispatcher.UIThread.RunJobs();
+        window.MouseUp(to, MouseButton.Left); Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public void Dragging_reorders_and_switches()
+    {
+        foreach (var f in new[] { "a", "b", "c" }) app.Game.AddMod(f);
+        app.Game.AddMod("x", enabled: false);
+        var (window, vm) = Show();
+        Drag(window, At(window, "c"), At(window, "a"));
+        Assert.Equal(["c", "a", "b"], vm.ModsPage.On.Select(r => r.Name));
+        Drag(window, At(window, "x"), At(window, "b"));
+        Assert.Equal(["c", "a", "x", "b"], vm.ModsPage.On.Select(r => r.Name));
+        Drag(window, At(window, "a"), At(window, "x").WithX(900));
+        Assert.False(app.Game.Mod("a").Enabled);
+        Click(window, All<Button>(window).Single(b => b.Name == "ReviewButton"));
+        Shot.Save(window, "review");
+        Click(window, All<Button>(window).Single(b => b.Name == "SaveOrderButton"));
+        Assert.False(vm.ModsPage.OrderChanged);
+        Assert.Equal("001 c", app.Game.Mod("c").Name);
+    }
+
+    [AvaloniaFact]
+    public void Plain_click_never_moves_a_mod()
+    {
+        app.Game.AddMod("a"); app.Game.AddMod("b");
+        var (window, vm) = Show();
+        var at = At(window, "b");
+        window.MouseDown(at, MouseButton.Left); window.MouseMove(at + new Vector(2, 3)); window.MouseUp(at, MouseButton.Left);
+        window.MouseMove(At(window, "a")); Dispatcher.UIThread.RunJobs();
+        Assert.Equal("b", vm.ModsPage.Selected!.Name);
+        Assert.False(vm.ModsPage.OrderChanged);
+    }
+
+    [AvaloniaFact]
+    public void Double_click_on_a_heart_never_hits_the_next_mod()
+    {
+        foreach (var f in new[] { "a", "b", "c" }) app.Game.AddMod(f);
+        var (window, _) = Show();
+        var heart = All<HeartSwitch>(window).First(h => (h.DataContext as ModRow)?.Name == "a");
+        var at = heart.TranslatePoint(new Point(21, 20), window)!.Value;
+        for (var i = 0; i < 2; i++) { window.MouseDown(at, MouseButton.Left); window.MouseUp(at, MouseButton.Left); Dispatcher.UIThread.RunJobs(); }
+        Assert.False(app.Game.Mod("a").Enabled);
+        Assert.True(app.Game.Mod("b").Enabled);
+    }
+
+    [AvaloniaFact]
+    public void Alt_and_arrows_change_the_order()
+    {
+        foreach (var f in new[] { "a", "b", "c" }) app.Game.AddMod(f);
+        var (window, vm) = Show();
+        window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "OnList").ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        for (var i = 0; i < 2; i++) { window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.Alt); window.KeyReleaseQwerty(PhysicalKey.ArrowDown, RawInputModifiers.Alt); Dispatcher.UIThread.RunJobs(); }
+        Assert.Equal(["b", "c", "a"], vm.ModsPage.On.Select(r => r.Name));
         Assert.Equal("a", vm.ModsPage.Selected!.Name);
+    }
+
+    [AvaloniaFact]
+    public void Window_has_its_own_frame_buttons()
+    {
+        var (window, _) = Show();
+        Assert.Equal(WindowDecorations.BorderOnly, window.WindowDecorations);
+        Click(window, All<Button>(window).Single(b => b.Name == "MaximizeButton"));
+        Assert.Equal(WindowState.Maximized, window.WindowState);
+        Click(window, All<Button>(window).Single(b => b.Name == "MaximizeButton"));
+        Assert.Equal(WindowState.Normal, window.WindowState);
+        var closed = false; window.Closed += (_, _) => closed = true;
+        Click(window, All<Button>(window).Single(b => b.Name == "CloseButton"));
+        Assert.True(closed);
     }
 
     [AvaloniaFact]
@@ -155,19 +232,6 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Filter_chips_act_as_one_choice()
-    {
-        app.Game.AddMod("a"); app.Game.AddMod("b", enabled: false);
-        var (window, vm) = Show();
-        var chips = All<Avalonia.Controls.Primitives.ToggleButton>(window).Where(b => b.Classes.Contains("chip")).ToArray();
-        Click(window, chips[1]);
-        Assert.Equal([false, true, false, false], chips.Select(c => c.IsChecked == true));
-        Click(window, chips[1]);   // clicking the chosen one again keeps it
-        Assert.Equal([false, true, false, false], chips.Select(c => c.IsChecked == true));
-        Assert.Single(vm.ModsPage.Visible);
-    }
-
-    [AvaloniaFact]
     public void Sidebar_lists_only_finished_pages_and_counts_problems()
     {
         AddTypicalMods();
@@ -194,7 +258,7 @@ public sealed class WindowTests : IDisposable
 
     [AvaloniaTheory]
     [InlineData(1280, 800)]
-    [InlineData(1024, 700)]
+    [InlineData(1120, 700)]
     public void Every_page_renders(int width, int height)
     {
         AddTypicalMods(); app.AddSave("11");
@@ -212,7 +276,7 @@ public sealed class WindowTests : IDisposable
             if (page == "mods")
             {
                 Rect Place(string name) { var c = window.GetVisualDescendants().OfType<Control>().Single(v => v.Name == name); return new Rect(c.TranslatePoint(default, window)!.Value, c.Bounds.Size); }
-                Assert.True(Place("CountText").Right < Place("ProfileBox").Left, "The count runs into the profile box");
+                Assert.True(Place("PageTitle").Right < Place("ProfileBox").Left, "The title runs into the profile box");
                 Assert.False(Place("NoticeBar").Intersects(Place("ModDetails")), "The notice covers the mod's buttons");
             }
             foreach (var button in All<Button>(window))

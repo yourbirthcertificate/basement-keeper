@@ -19,12 +19,13 @@ internal sealed class CachedDrawing(Action<DrawingContext, Size> draw) : IDispos
         {
             Dispose();
             var pixels = PixelSize.FromSize(size, scale);
-            _bitmap = new RenderTargetBitmap(pixels, new Vector(96 * scale, 96 * scale));
+            // Plain pixels with our own scaling. A bitmap with a DPI of its own is drawn cropped above 100%.
+            _bitmap = new RenderTargetBitmap(pixels);
             using var target = _bitmap.CreateDrawingContext();
-            draw(target, size);
+            using (target.PushTransform(Matrix.CreateScale(scale, scale))) draw(target, size);
             (_size, _scale) = (size, scale);
         }
-        context.DrawImage(_bitmap, new Rect(_bitmap.Size));
+        context.DrawImage(_bitmap, new Rect(_bitmap.Size), new Rect(_bitmap.Size / scale));
     }
 
     public void Dispose()

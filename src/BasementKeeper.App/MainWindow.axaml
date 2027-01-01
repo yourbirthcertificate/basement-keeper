@@ -6,13 +6,22 @@
         xmlns:core="using:BasementKeeper.Core"
         x:Class="BasementKeeper.App.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="Basement Keeper" Width="1280" Height="800" MinWidth="1024" MinHeight="700"
+        Title="Basement Keeper" Width="1280" Height="800" MinWidth="1120" MinHeight="700"
+        WindowDecorations="BorderOnly" ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="36"
         WindowStartupLocation="CenterScreen">
-  <Grid ColumnDefinitions="216,*">
-    <c:WallBackground Grid.ColumnSpan="2" />
+  <Panel>
+    <c:WallBackground />
+  <Grid ColumnDefinitions="216,*" RowDefinitions="36,*" Margin="{Binding $parent[Window].OffScreenMargin}">
+    <Border Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar">
+      <TextBlock Classes="h2" FontSize="21" Foreground="{DynamicResource OnWall}" Text="Basement Keeper" Margin="18,6,0,0" IsHitTestVisible="False" />
+    </Border>
+    <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+      <Button Name="MinimizeButton" Classes="frame" Click="Minimize" WindowDecorationProperties.ElementRole="MinimizeButton" AutomationProperties.Name="Minimise"><Path Data="M1 6.4 12 5.8" Width="13" Height="12" /></Button>
+      <Button Name="MaximizeButton" Classes="frame" Click="Maximize" WindowDecorationProperties.ElementRole="MaximizeButton" AutomationProperties.Name="Maximise or restore"><Path Data="M1.4 1.6 11.6 1.2 11.9 10.8 1.1 11.2Z" Width="13" Height="12" /></Button>
+      <Button Name="CloseButton" Classes="frame close" Click="CloseWindow" WindowDecorationProperties.ElementRole="CloseButton" AutomationProperties.Name="Close"><Path Data="M1.5 1.2 11.4 11M11.6 1.4 1.3 11.1" Width="13" Height="12" /></Button>
+    </StackPanel>
 
-    <DockPanel Classes="wall" Margin="12,20,10,16">
-      <TextBlock DockPanel.Dock="Top" Classes="h2" Foreground="{DynamicResource OnWall}" Text="Basement Keeper" Margin="6,0,0,14" />
+    <DockPanel Grid.Row="1" Classes="wall" Margin="12,14,10,16">
       <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="6,0,0,0">
         <Button Name="PlayButton" Classes="red play" Content="Play" Command="{Binding PlayCommand}"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsEnabled="{Binding !NeedsGame}" />
@@ -31,7 +40,7 @@
       <c:RoomNav Name="Nav" SelectedKey="{Binding CurrentPage, Mode=TwoWay}" AutomationProperties.Name="Pages" />
     </DockPanel>
 
-    <c:PaperPanel Grid.Column="1" Margin="4,16,18,16" Padding="26,22">
+    <c:PaperPanel Grid.Row="1" Grid.Column="1" Margin="4,2,18,16" Padding="26,20">
       <Panel>
         <Panel IsVisible="{Binding !NeedsGame}">
           <p:ModsPage DataContext="{Binding ModsPage}"
@@ -49,7 +58,7 @@
       </Panel>
     </c:PaperPanel>
 
-    <Border Name="NoticeBar" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="30,0,24,34"
+    <Border Name="NoticeBar" Grid.Row="1" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="30,0,24,34"
             Classes="wall notice" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
       <StackPanel Orientation="Horizontal" Spacing="14">
         <TextBlock Text="{Binding Notice.Text}" Foreground="{DynamicResource OnInk}" TextWrapping="Wrap" MaxWidth="300"
@@ -58,4 +67,5 @@
       </StackPanel>
     </Border>
   </Grid>
+  </Panel>
 </Window>

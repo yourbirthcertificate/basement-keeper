@@ -15,6 +15,29 @@ public sealed class FakeDialogs : IDialogs
     public void Open(string target) => Opened = target;
 }
 
+/// <summary>Answers like a Workshop page. Needs: Workshop ID to (ID, title) of what it requires.</summary>
+public sealed class FakeSteam : HttpMessageHandler
+{
+    public Dictionary<string, (string Id, string Title)[]> Needs { get; } = [];
+    public bool Down;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
+    {
+        if (Down) throw new HttpRequestException("no network");
+        var id = request.RequestUri!.Query.Split('=', '&')[1];
+        var items = string.Concat(Needs.GetValueOrDefault(id, []).Select(n => $"<a href=\"https://steamcommunity.com/workshop/filedetails/?id={n.Id}\"><div class=\"requiredItem\">{n.Title}</div></a>"));
+        return Task.FromResult(new HttpResponseMessage { Content = new StringContent($"<div class=\"workshopItemTitle\"></div><div id=\"RequiredItems\">{items}</div>") });
+    }
+}
+
+public static class Rows
+{
+    extension(ModsViewModel page)
+    {
+        /// <summary>Every row on the page, by name.</summary>
+        public IReadOnlyList<ModRow> Visible => [.. page.On.Concat(page.Off).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)];
+    }
+}
+
 /// <summary>The whole app without a window, on a made-up game.</summary>
 public sealed class AppUnderTest : IDisposable
 {
@@ -27,7 +50,9 @@ public sealed class AppUnderTest : IDisposable
 
     public MainViewModel Open() => new(new AppServices(DataDir,
         chosen => Installed || chosen == Game.Paths.GameDir ? Game.Paths : null,
-        Isaac, TimeProvider.System, Started.Add, Dialogs));
+        Isaac, TimeProvider.System, Started.Add, Dialogs, new HttpClient(Steam), (work, then) => { work(); then(); }, TimeSpan.Zero));
+
+    public FakeSteam Steam { get; } = new();
 
     public void WriteLog(string started, params string[] failingFolders) =>
         System.IO.File.WriteAllLines(Path.Combine(Game.Paths.DocsDir, "log.txt"),
@@ -69,18 +94,6 @@ public sealed class ModsViewModelTests : IDisposable
         Assert.True(vm.ModsPage.NothingMatches);
         vm.ModsPage.ClearSearchCommand.Execute(null);
         Assert.Equal(2, vm.ModsPage.Visible.Count);
-    }
-
-    [Fact]
-    public void Filters_show_on_off_and_broken()
-    {
-        app.Game.AddMod("a", "Apple"); app.Game.AddMod("b", "Berry", enabled: false); app.Game.AddMod("c", "Cherry");
-        app.WriteLog("2027-01-01 12:00:00", "c", "b");
-        var vm = app.Open();
-        vm.ModsPage.Filter = ModFilter.On; Assert.Equal(["Apple", "Cherry"], Names(vm));
-        vm.ModsPage.Filter = ModFilter.Off; Assert.Equal(["Berry"], Names(vm));
-        vm.ModsPage.Filter = ModFilter.Broken; Assert.Equal(["Cherry"], Names(vm));   // already off: no longer a problem
-        Assert.Equal(1, vm.ProblemCount);
     }
 
     [Fact]
@@ -126,10 +139,11 @@ public sealed class ModsViewModelTests : IDisposable
     {
         app.Game.AddMod("a"); app.Game.AddMod("b");
         var vm = app.Open();
-        var (list, row) = (vm.ModsPage.Visible, vm.ModsPage.Visible[1]);
+        var (on, off, row) = (vm.ModsPage.On, vm.ModsPage.Off, vm.ModsPage.Visible[1]);
         vm.ModsPage.Selected = row;
         row.Enabled = false;
-        Assert.Same(list, vm.ModsPage.Visible);
+        Assert.Same(on, vm.ModsPage.On);
+        Assert.Same(row, Assert.Single(off));
         Assert.Same(row, vm.ModsPage.Selected);
     }
 
@@ -193,22 +207,6 @@ public sealed class ModsViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Switched_mod_stays_in_a_filtered_list_until_the_filter_changes()
-    {
-        app.Game.AddMod("a"); app.Game.AddMod("b"); app.Game.AddMod("c");
-        var vm = app.Open();
-        vm.ModsPage.Filter = ModFilter.On;
-        vm.ModsPage.Visible[1].Enabled = false;
-        Assert.Equal(["a", "b", "c"], Names(vm));   // so a second click can't hit the next mod
-        vm.ModsPage.Query = "b";
-        Assert.Empty(Names(vm));
-        vm.ModsPage.Query = "";
-        vm.ModsPage.Visible[0].Enabled = false;
-        vm.CurrentPage = "diagnose"; vm.CurrentPage = "mods";
-        Assert.Equal(["c"], Names(vm));
-    }
-
-    [Fact]
     public void Many_missing_mods_are_summed_up()
     {
         for (var i = 0; i < 9; i++) app.Game.AddMod($"m{i}");
@@ -226,6 +224,207 @@ public sealed class ModsViewModelTests : IDisposable
         Directory.CreateDirectory(app.DataDir);
         File.WriteAllText(Path.Combine(app.DataDir, "profiles.json"), "{ nonsense");
         Assert.Contains("profiles file was damaged", app.Open().Notice!.Text);
+    }
+}
+
+public sealed class LoadOrderPageTests : IDisposable
+{
+    readonly AppUnderTest app = new();
+    public void Dispose() => app.Dispose();
+    static string On(MainViewModel vm) => string.Join(" ", vm.ModsPage.On.Select(r => r.Name));
+    static string Off(MainViewModel vm) => string.Join(" ", vm.ModsPage.Off.Select(r => r.Name));
+    static ModRow Row(MainViewModel vm, string name) => vm.ModsPage.Visible.Single(r => r.Name == name);
+    string GameOrder() => string.Join(" ", LoadOrder.Current(app.Game.Scan()).Select(m => m.Folder));
+    MainViewModel OpenAbc() { foreach (var f in new[] { "a", "b", "c" }) app.Game.AddMod(f); app.Game.AddMod("x", enabled: false); return app.Open(); }
+
+    [Fact]
+    public void Lists_are_split_and_switching_moves_a_mod_across()
+    {
+        var vm = OpenAbc();
+        Assert.Equal(("a b c", "x"), (On(vm), Off(vm)));
+        Row(vm, "b").Enabled = false;
+        Assert.Equal(("a c", "b x"), (On(vm), Off(vm)));
+        Assert.Equal(("On (2)", "Off (2)"), (vm.ModsPage.OnTitle, vm.ModsPage.OffTitle));
+        Assert.Equal(["1", "2"], vm.ModsPage.On.Select(r => r.Number));
+    }
+
+    [Fact]
+    public void New_order_is_written_only_after_review_and_can_be_undone()
+    {
+        var vm = OpenAbc();
+        vm.ModsPage.Drop(Row(vm, "c"), true, Row(vm, "a"));
+        Assert.Equal("c a b", On(vm));
+        Assert.True(vm.ModsPage.OrderChanged);
+        Assert.Equal("a b c x", GameOrder());
+        vm.ModsPage.OpenReviewCommand.Execute(null);
+        Assert.Equal(new RenameRow("c", "001 c"), vm.ModsPage.Review![0]);
+        vm.ModsPage.SaveOrderCommand.Execute(null);
+        Assert.Equal("c a b x", GameOrder());
+        Assert.False(vm.ModsPage.OrderChanged);
+        Assert.False(vm.ModsPage.IsReviewing);
+        Assert.Equal("c a b", On(app.Open()));
+        vm.UndoCommand.Execute(null);
+        Assert.Equal("a b c x", GameOrder());
+        Assert.Equal("a", app.Game.Mod("a").Name);
+        Assert.False(vm.ModsPage.OrderChanged);
+    }
+
+    [Fact]
+    public void Discard_keeps_the_games_order()
+    {
+        var vm = OpenAbc();
+        vm.ModsPage.LaterCommand.Execute(Row(vm, "a"));
+        Assert.Equal("b a c", On(vm));
+        vm.ModsPage.DiscardOrderCommand.Execute(null);
+        Assert.Equal("a b c", On(vm));
+        Assert.False(vm.ModsPage.OrderChanged);
+    }
+
+    [Fact]
+    public void Dropping_between_lists_switches_and_places()
+    {
+        var vm = OpenAbc();
+        vm.ModsPage.Drop(Row(vm, "x"), true, Row(vm, "b"));
+        Assert.Equal("a x b c", On(vm));
+        Assert.True(app.Game.Mod("x").Enabled);
+        vm.ModsPage.Drop(Row(vm, "a"), false, null);
+        Assert.Equal("x b c", On(vm));
+        app.Isaac.Running = true;
+        vm.ModsPage.Drop(Row(vm, "a"), true, null);
+        Assert.Equal("x b c", On(vm));
+    }
+
+    [Fact]
+    public void Saving_while_isaac_runs_changes_nothing_and_keeps_the_edit()
+    {
+        var vm = OpenAbc();
+        vm.ModsPage.EarlierCommand.Execute(Row(vm, "b"));
+        app.Isaac.Running = true;
+        vm.ModsPage.SaveOrderCommand.Execute(null);
+        Assert.Equal("a b c x", GameOrder());
+        Assert.Equal("b a c", On(vm));
+        Assert.Equal("Close Isaac first. Nothing was changed.", vm.Notice!.Text);
+    }
+
+    [Fact]
+    public async Task Steam_requirements_become_warnings_with_a_fix()
+    {
+        app.Game.AddMod("a", "Apple", "1"); app.Game.AddMod("lib", "Lib", "2", enabled: false);
+        app.Steam.Needs["1"] = [("2", "Lib"), ("3", "[REP] Gone")];
+        var vm = app.Open();
+        Assert.NotNull(vm.ModsPage.SteamText);
+        await vm.ModsPage.CheckSteamCommand.ExecuteAsync(null);
+        Assert.Null(vm.ModsPage.SteamText);
+        var apple = Row(vm, "Apple");
+        Assert.Equal("1 mod is missing something it needs.", vm.Notice!.Text);
+        Assert.Equal(["Lib: Off", "Gone: Not installed"], apple.Requirements.Select(r => $"{r.Title}: {r.State}"));
+        Assert.True(apple.IsBad);
+        vm.ModsPage.FixCommand.Execute(apple.Requirements[1]);
+        Assert.Equal("steam://url/CommunityFilePage/3", app.Dialogs.Opened);
+        vm.ModsPage.FixCommand.Execute(apple.Requirements[0]);
+        Assert.True(app.Game.Mod("lib").Enabled);
+        Assert.Equal("Apple", Row(vm, "Lib").NeededByText);
+        Row(vm, "Lib").Enabled = false;
+        Assert.Equal("Lib is off. Apple needs it.", vm.Notice!.Text);
+        vm.ModsPage.SortForMeCommand.Execute(null);
+        Row(vm, "Lib").Enabled = true;
+        Assert.Equal("Lib Apple", On(vm));
+        Assert.Equal("Loads after Lib, which it needs.", apple.PlaceReason);
+    }
+
+    [Fact]
+    public async Task Steam_being_down_is_explained()
+    {
+        app.Game.AddMod("a", id: "1"); app.Steam.Down = true;
+        var vm = app.Open();
+        await vm.ModsPage.CheckSteamCommand.ExecuteAsync(null);
+        Assert.Equal("Checked 0 of 1. Steam can't be reached right now.", vm.Notice!.Text);
+        Assert.Equal("Check required mods", vm.ModsPage.CheckText);
+    }
+
+    [Fact]
+    public void Save_refuses_an_order_that_was_not_reviewed()
+    {
+        var vm = OpenAbc();
+        vm.ModsPage.LaterCommand.Execute(Row(vm, "a"));
+        vm.ModsPage.SortForMeCommand.Execute(null);
+        vm.ModsPage.OpenReviewCommand.Execute(null);
+        Assert.Null(vm.Notice);
+        app.Game.AddMod("new"); vm.Refresh();
+        vm.ModsPage.SaveOrderCommand.Execute(null);
+        Assert.True(vm.ModsPage.IsReviewing);
+        Assert.Equal("a b c new x", GameOrder());
+        vm.ModsPage.SaveOrderCommand.Execute(null);
+        Assert.Equal("b a c x new", GameOrder());
+    }
+
+    [Fact]
+    public void Overlaps_show_as_notes_and_the_warning_filter_finds_them()
+    {
+        foreach (var f in new[] { "a", "b" })
+        {
+            var dir = Directory.CreateDirectory(Path.Combine(app.Game.AddMod(f), "resources")).FullName;
+            File.WriteAllText(Path.Combine(dir, "x.png"), f);
+        }
+        app.Game.AddMod("c");
+        var vm = app.Open();
+        Assert.Equal("Overlaps b", Row(vm, "a").Line);
+        Assert.True(Row(vm, "a").IsOnlyNote);
+        vm.ModsPage.OnlyWarnings = true;
+        Assert.Equal("a b", On(vm));
+        vm.ModsPage.OnlyWarnings = false;
+        Row(vm, "b").Enabled = false;
+        Assert.Equal(0, vm.ModsPage.WarningCount);
+    }
+
+    [Fact]
+    public void Lists_can_be_sorted()
+    {
+        app.Game.AddMod("1", "!Zed"); app.Game.AddMod("2", "Apple");
+        var vm = app.Open();
+        Assert.Equal("Zed Apple", On(vm));
+        vm.ModsPage.SortOn = OnSort.Name;
+        Assert.Equal("Apple Zed", On(vm));
+        vm.ModsPage.Drop(Row(vm, "Zed"), true, Row(vm, "Apple"));
+        Assert.Contains("load order first", vm.Notice!.Text);
+        Assert.False(vm.ModsPage.OrderChanged);
+    }
+
+    [Fact]
+    public void Profile_remembers_its_order()
+    {
+        var vm = OpenAbc();
+        vm.ModsPage.NewProfileName = "First"; vm.ModsPage.SaveAsNewCommand.Execute(null);
+        vm.ModsPage.LaterCommand.Execute(Row(vm, "a"));
+        Assert.True(vm.ModsPage.ProfileChanged);
+        vm.ModsPage.SaveOrderCommand.Execute(null);
+        vm.ModsPage.NewProfileName = "Second"; vm.ModsPage.SaveAsNewCommand.Execute(null);
+        vm.ModsPage.SelectedProfile = "First";
+        Assert.Equal("a b c", On(vm));
+        Assert.True(vm.ModsPage.OrderChanged);   // waits for review
+        Assert.Equal("b a c x", GameOrder());
+    }
+
+    [Fact]
+    public void Original_names_can_be_restored_from_backups()
+    {
+        var vm = OpenAbc();
+        Assert.False(vm.BackupsPage.HasNumberedNames);
+        vm.ModsPage.LaterCommand.Execute(Row(vm, "a")); vm.ModsPage.SaveOrderCommand.Execute(null);
+        Assert.True(vm.BackupsPage.HasNumberedNames);
+        vm.BackupsPage.RestoreNamesCommand.Execute(null);
+        Assert.Equal("a b c x", string.Join(" ", app.Game.Scan().Select(m => m.Name).Order()));
+        Assert.False(vm.ModsPage.OrderChanged);
+    }
+
+    [Fact]
+    public void Locked_name_list_does_not_stop_the_app()
+    {
+        var vm = OpenAbc();
+        vm.ModsPage.LaterCommand.Execute(Row(vm, "a")); vm.ModsPage.SaveOrderCommand.Execute(null);
+        using (File.Open(Path.Combine(app.DataDir, "names.json"), FileMode.Open, FileAccess.Read, FileShare.None)) vm = app.Open();
+        vm.Refresh();
+        Assert.Equal("b a c", On(vm));
     }
 }
 

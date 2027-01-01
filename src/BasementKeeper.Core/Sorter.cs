@@ -16,7 +16,7 @@ public static class Sorter
         var ruleOf = current.Select(rules.For).ToArray();
         for (var i = 0; i < current.Count; i++)
         {
-            if (ruleOf[i]?.Group is { } group && rules.Groups.TryGetValue(group, out var p)) (priority[i], reasons[current[i].Folder]) = (p, $"Community rules: {group}.");
+            if (ruleOf[i]?.Group is { } group && rules.Groups.TryGetValue(group, out var p)) (priority[i], reasons[current[i].Folder]) = (p, $"Community rules: {group} group.");
             else if (ownName(current[i]).TrimStart().StartsWith('!')) (priority[i], reasons[current[i].Folder]) = (rules.Groups.GetValueOrDefault("libraries", 10), "No rule. Its author asks to load early.");
             else (priority[i], reasons[current[i].Folder]) = (rules.Groups.GetValueOrDefault("content", 20), "No rule, so it keeps its place.");
         }
